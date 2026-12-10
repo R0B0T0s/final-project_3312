@@ -28,6 +28,24 @@ Each entry has this shape:
     - **Deviations:** recommendations overridden, follow-up questions asked
     - **Sideways:** failures, wrong turns, and how they were caught
 
+## 2026-12-10 — Implemented Phase 1: project skeleton, custom User, Student auth
+
+### Prompts
+1. `/implement @prd/lost-and-found.md @plans/lost-and-found.md Implement phase 1`
+2. Yes, go ahead with all three *(approved the three TDD behaviors: signup creates a Student and rejects a duplicate email, `createsuperuser` yields an Admin, `is_suspended` only when `suspended_until` is in the future)*
+3. Pass it *(approved the `is_suspended` RED test)*
+4. Yes, go ahead *(move on to the `createsuperuser` cycle)*
+5. Pass it *(approved the `createsuperuser` RED test)*
+6. Yes, go ahead *(move on to the signup cycle)*
+7. Pass it *(approved the signup RED test)*
+8. Yes, go ahead *(finish the rest of the phase, including a case-insensitive email check)*
+9. Manual verification has passed
+
+### Summary
+- **Outcome:** Django 6.1 project (`config/`) with `accounts` and `items` apps, set up in a uv `.venv` with a pinned `requirements.txt`, pytest-django and ruff configured in `pyproject.toml`. Custom `accounts.User` (role, unique required email, `suspended_until`, `is_suspended`) and `CustomUserManager` whose `create_superuser` sets role Admin, all in the initial migration. Signup (Student, logs in on success), Django's built-in login/logout, User registered in the admin site, a variant-D dark sidebar base layout with member-only links (placeholders for now) and the HTMX CSRF header on `<body>`, a placeholder Browse page. Shared `tests/helpers.py` (`make_user`, `make_suspended_user`) and role / logged-in client fixtures in `conftest.py`. 15 tests pass; three were built test-first.
+- **Deviations:** None from recommendations. I added a case-insensitive duplicate email check beyond the PRD's wording, after flagging the gap and getting approval. The question of committing to a separate phase branch went unanswered, so the work was committed on `planning`.
+- **Sideways:** The initial migration was generated before the custom manager existed, so it was deleted and regenerated (nothing had been applied yet). The first smoke-test curl output was garbled by Git Bash path conversion, but the status codes were correct.
+
 ## 2026-12-10 — Broke the PRD into a 14-phase implementation plan
 
 ### Prompts

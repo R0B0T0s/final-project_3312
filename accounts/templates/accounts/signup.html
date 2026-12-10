@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Sign up · Campus Lost &amp; Found{% endblock %}
+{% block content %}
+<div class="card shadow-sm border-0" style="max-width:480px">
+  <div class="card-body">
+    <h4 class="mb-3">Create an account</h4>
+    <form method="post" novalidate>
+      {% csrf_token %}
+      {% include "_form_fields.html" %}
+      <button type="submit" class="btn btn-primary">Sign up</button>
+    </form>
+    <p class="small mt-3 mb-0">Already have an account? <a href="{% url 'login' %}">Log in</a></p>
+  </div>
+</div>
+{% endblock %}
