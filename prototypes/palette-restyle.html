@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PROTOTYPE – Palette restyle (#4A0012 / #FFFFFF / #332C2C)</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<style>
+  /* ============ Shared: what every variant would put in base.html ============ */
+  :root {
+    --maroon: #4A0012; --maroon-dark: #33000c; --white: #FFFFFF; --charcoal: #332C2C;
+    --maroon-tint: #f6eef0; --charcoal-tint: #f5f4f4; --line: #e4e0e0;
+    --bs-body-color: var(--charcoal); --bs-emphasis-color: var(--charcoal);
+    --bs-secondary-color: rgba(51,44,44,.68);
+    --bs-link-color: var(--maroon); --bs-link-color-rgb: 74,0,18; --bs-link-hover-color: var(--maroon-dark);
+    --bs-primary: var(--maroon); --bs-primary-rgb: 74,0,18;
+    --bs-focus-ring-color: rgba(74,0,18,.25);
+    --page: var(--charcoal-tint); --surface: #fff; --outline: #d6cfcf; --photo-bg: #efeaea; --accent-line: var(--maroon);
+  }
+  /* Dark mode: charcoal surfaces, white text. #4A0012 is too dark to read on charcoal,
+     so links and the title underline use lighter maroon tints; filled buttons stay #4A0012. */
+  [data-bs-theme="dark"] {
+    --page: #241f1f; --surface: var(--charcoal); --outline: #4f4545; --photo-bg: #2a2424; --accent-line: #9c2a44;
+    --bs-body-bg: #241f1f; --bs-body-color: #f1eded; --bs-emphasis-color: #fff;
+    --bs-secondary-color: rgba(241,237,237,.65); --bs-border-color: #4f4545;
+    --bs-link-color: #e3a3b0; --bs-link-color-rgb: 227,163,176; --bs-link-hover-color: #f2c9d1;
+    --bs-tertiary-bg: #2a2424;
+  }
+  [data-bs-theme="dark"] .btn-outline-secondary { --bs-btn-color: #f1eded; --bs-btn-border-color: #5c5151;
+    --bs-btn-hover-bg: #f1eded; --bs-btn-hover-color: var(--charcoal); --bs-btn-hover-border-color: #f1eded;
+    --bs-btn-active-bg: #f1eded; --bs-btn-active-color: var(--charcoal); --bs-btn-active-border-color: #f1eded; }
+  [data-bs-theme="dark"] .form-control, [data-bs-theme="dark"] .form-select { background-color: #241f1f; }
+  [data-bs-theme="dark"] .page-link { color: #e3a3b0; background: var(--surface); }
+  [data-bs-theme="dark"] .active > .page-link { color: #fff; background: var(--maroon); }
+  [data-bs-theme="dark"] .form-control:focus, [data-bs-theme="dark"] .form-select:focus { border-color: #9c2a44; box-shadow: 0 0 0 .2rem rgba(156,42,68,.35); }
+  .theme-toggle { background: none; border: 1px solid rgba(255,255,255,.35); color: inherit; border-radius: .375rem; padding: .2rem .55rem; font-size: .8rem; }
+  .theme-toggle:hover { background: rgba(255,255,255,.1); }
+  [data-v="c"] .theme-toggle { border-color: var(--outline); }
+  body { padding-bottom: 90px; }
+  .btn-primary { --bs-btn-bg: var(--maroon); --bs-btn-border-color: var(--maroon);
+    --bs-btn-hover-bg: var(--maroon-dark); --bs-btn-hover-border-color: var(--maroon-dark);
+    --bs-btn-active-bg: var(--maroon-dark); --bs-btn-active-border-color: var(--maroon-dark);
+    --bs-btn-focus-shadow-rgb: 74,0,18; }
+  .btn-outline-secondary { --bs-btn-color: var(--charcoal); --bs-btn-border-color: #cfc9c9;
+    --bs-btn-hover-bg: var(--charcoal); --bs-btn-hover-border-color: var(--charcoal); --bs-btn-hover-color: #fff;
+    --bs-btn-active-bg: var(--charcoal); --bs-btn-active-border-color: var(--charcoal); }
+  .form-control:focus, .form-select:focus { border-color: #a0606d; box-shadow: 0 0 0 .2rem rgba(74,0,18,.2); }
+  .form-check-input:checked { background-color: var(--maroon); border-color: var(--maroon); }
+  .text-bg-danger { background-color: var(--maroon) !important; color: #fff !important; }
+  .page-link { color: var(--maroon); }
+  .active > .page-link { background: var(--maroon); border-color: var(--maroon); color: #fff; }
+
+  .card-img-wrap { position: relative; }
+  .card-img-wrap > .badge { position: absolute; top: 10px; left: 10px; }
+  .item-photo { height: 150px; display: flex; align-items: center; justify-content: center; font-size: 2.6rem; }
+  .item-photo.none { font-size: .875rem; }
+  nav.side { width: 230px; flex-shrink: 0; }
+  nav.side .nav-link { border-radius: .375rem; }
+  .card-title a { color: var(--bs-body-color); }
+  .tag { font-weight: 400; border: 1px solid var(--outline); background: var(--surface); color: var(--bs-body-color); }
+  .photo-bg { background: var(--photo-bg); color: var(--bs-secondary-color); }
+
+  /* ============ A · Maroon sidebar ============ */
+  [data-v="a"] nav.side { background: var(--maroon); color: #fff; }
+  [data-v="a"] nav.side .nav-link { color: rgba(255,255,255,.72); }
+  [data-v="a"] nav.side .nav-link:hover { color: #fff; background: rgba(255,255,255,.08); }
+  [data-v="a"] nav.side .nav-link.active { background: #fff; color: var(--maroon); font-weight: 600; }
+  [data-v="a"] nav.side .nav-link.active .badge { background: var(--maroon) !important; }
+  [data-v="a"] nav.side .muted { color: rgba(255,255,255,.6); }
+  [data-v="a"] nav.side .text-bg-danger { background: #fff !important; color: var(--maroon) !important; }
+  [data-v="a"] main { background: var(--page); }
+  [data-v="a"] .page-head { border-bottom: 2px solid var(--accent-line); padding-bottom: .6rem; }
+  [data-v="a"] .item-card, [data-v="a"] .filters { background: var(--surface); border: 1px solid var(--outline); box-shadow: 0 1px 3px rgba(51,44,44,.12); }
+
+  /* ============ B · Charcoal sidebar, maroon accents ============ */
+  [data-v="b"] nav.side { background: var(--charcoal); color: #fff; }
+  [data-v="b"] nav.side .brand { border-bottom: 3px solid var(--maroon); padding-bottom: .9rem; }
+  [data-v="b"] nav.side .nav-link { color: rgba(255,255,255,.7); }
+  [data-v="b"] nav.side .nav-link:hover { color: #fff; background: rgba(255,255,255,.06); }
+  [data-v="b"] nav.side .nav-link.active { background: var(--maroon); color: #fff; font-weight: 600; }
+  [data-v="b"] nav.side .muted { color: rgba(255,255,255,.55); }
+  [data-v="b"] main { background: #fff; }
+  [data-v="b"] .page-head { border-bottom: 2px solid var(--maroon); padding-bottom: .6rem; }
+  [data-v="b"] .item-card { border: 1px solid var(--line); box-shadow: none; }
+  [data-v="b"] .item-card:hover { border-color: var(--maroon); }
+  [data-v="b"] .filters { border: 1px solid var(--line); box-shadow: none; background: var(--charcoal-tint); }
+
+  /* ============ C · White sidebar, maroon header band, strict 3-colour badges ============ */
+  [data-v="c"] nav.side { background: #fff; color: var(--charcoal); border-right: 1px solid var(--line); }
+  [data-v="c"] nav.side .brand { color: var(--maroon) !important; }
+  [data-v="c"] nav.side .nav-link { color: var(--charcoal); border-left: 4px solid transparent; border-radius: 0 .375rem .375rem 0; }
+  [data-v="c"] nav.side .nav-link:hover { background: var(--charcoal-tint); }
+  [data-v="c"] nav.side .nav-link.active { color: var(--maroon); background: var(--maroon-tint); border-left-color: var(--maroon); font-weight: 600; }
+  [data-v="c"] nav.side .muted { color: rgba(51,44,44,.6); }
+  [data-v="c"] nav.side .btn-outline-light { --bs-btn-color: var(--charcoal); --bs-btn-border-color: var(--charcoal); --bs-btn-hover-bg: var(--charcoal); --bs-btn-hover-color: #fff; }
+  [data-v="c"] main { background: #fff; padding-top: 0 !important; }
+  [data-v="c"] .page-head { background: var(--maroon); color: #fff; margin: 0 -1.5rem 1.25rem; padding: 1.4rem 1.5rem; }
+  [data-v="c"] .page-head .btn-primary { --bs-btn-bg: #fff; --bs-btn-color: var(--maroon); --bs-btn-border-color: #fff;
+    --bs-btn-hover-bg: var(--maroon-tint); --bs-btn-hover-color: var(--maroon); --bs-btn-hover-border-color: #fff; font-weight: 600; }
+  [data-v="c"] .item-card { border: 1px solid var(--line); border-top: 3px solid var(--charcoal); box-shadow: none; }
+  [data-v="c"] .item-card.lost { border-top-color: var(--maroon); }
+  [data-v="c"] .filters { border: 1px solid var(--line); box-shadow: none; }
+  [data-v="c"] .alert-success { background: var(--charcoal-tint); border-color: var(--line); border-left: 4px solid var(--charcoal); color: var(--charcoal); }
+
+  /* Badges: A & B keep Bootstrap's semantic status colours; C uses only the palette */
+  /* Lost/Found keep the app's original Bootstrap red/blue (hard-coded: --bs-primary is now maroon) */
+  .b-lost  { background: #dc3545; color: #fff; }
+  .b-found { background: #0d6efd; color: #fff; }
+  [data-v="c"] .s-OPEN     { background: #fff; color: var(--maroon); border: 1.5px solid var(--maroon); }
+  [data-v="c"] .s-CLAIMED  { background: var(--maroon); color: #fff; }
+  [data-v="c"] .s-RETURNED { background: var(--charcoal); color: #fff; }
+  [data-v="c"] .s-PENDING  { background: #fff; color: var(--charcoal); border: 1.5px dashed var(--charcoal); }
+
+  /* ============ Prototype switcher: deliberately not part of the design ============ */
+  #proto-switcher { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 2000;
+    background: #111; color: #eee; font: 13px/1.35 ui-monospace, Consolas, monospace; border-radius: 12px;
+    padding: 8px 12px; display: flex; gap: 12px; align-items: center; box-shadow: 0 6px 24px rgba(0,0,0,.35); max-width: 96vw; }
+  #proto-switcher button { background: #333; color: #fff; border: 0; border-radius: 6px; width: 30px; height: 28px; cursor: pointer; font-size: 15px; }
+  #proto-switcher button:hover { background: #555; }
+  #proto-switcher .name { min-width: 300px; text-align: center; }
+  #proto-switcher .name b { color: #ffd166; }
+  #proto-switcher .map { color: #8fd3ff; border-left: 1px solid #333; padding-left: 12px; max-width: 520px; }
+  #proto-switcher .sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; border: 1px solid #666; vertical-align: -1px; margin-right: 3px; }
+</style>
+</head>
+<body data-v="a">
+<div class="d-flex" style="min-height:100vh">
+  <nav class="side p-3 d-flex flex-column" aria-label="Main">
+    <a class="brand fw-bold mb-4 text-decoration-none" style="color:inherit" href="#">📦 Lost &amp; Found</a>
+    <ul class="nav flex-column gap-1 small">
+      <li><a class="nav-link active" href="#">Browse items</a></li>
+      <li><a class="nav-link" href="#">Report an item</a></li>
+      <li><a class="nav-link" href="#">My posts</a></li>
+      <li><a class="nav-link" href="#">My claims</a></li>
+      <li><a class="nav-link d-flex justify-content-between align-items-center" href="#">Notices <span class="badge rounded-pill text-bg-danger">2</span></a></li>
+    </ul>
+    <div class="muted text-uppercase small fw-semibold mt-4 mb-2" style="font-size:.7rem;letter-spacing:.05em">Moderation</div>
+    <ul class="nav flex-column gap-1 small">
+      <li><a class="nav-link d-flex justify-content-between align-items-center" href="#">Review queue <span class="badge rounded-pill text-bg-danger">3</span></a></li>
+      <li><a class="nav-link d-flex justify-content-between align-items-center" href="#">Account reports <span class="badge rounded-pill text-bg-danger">1</span></a></li>
+      <li><a class="nav-link" href="#">Currently suspended</a></li>
+    </ul>
+    <div class="mt-auto small muted">
+      Signed in as<br><span style="color:inherit;font-weight:600">rbarnett · Admin</span>
+      <div class="mt-2 d-flex gap-2"><button class="btn btn-outline-light btn-sm">Log out</button>
+        <button type="button" class="theme-toggle" id="theme-toggle" aria-pressed="false"></button></div>
+    </div>
+  </nav>
+
+  <main class="flex-grow-1 p-4">
+    <div class="page-head d-flex justify-content-between align-items-center mb-3">
+      <h4 class="mb-0">Browse items</h4>
+      <a class="btn btn-primary btn-sm" href="#">+ Report an item</a>
+    </div>
+    <div class="alert alert-success py-2 small">Your item was submitted and is waiting for review.</div>
+
+    <form class="filters card card-body py-2 mb-3" onsubmit="return false">
+      <div class="d-flex flex-wrap gap-2 align-items-center">
+        <input class="form-control form-control-sm" style="width:240px" type="search" placeholder="Search title, description, location">
+        <div class="btn-group btn-group-sm" role="group">
+          <input type="radio" class="btn-check" name="type" id="t-all" checked><label class="btn btn-outline-secondary" for="t-all">All</label>
+          <input type="radio" class="btn-check" name="type" id="t-lost"><label class="btn btn-outline-secondary" for="t-lost">Lost</label>
+          <input type="radio" class="btn-check" name="type" id="t-found"><label class="btn btn-outline-secondary" for="t-found">Found</label>
+        </div>
+        <div class="dropdown">
+          <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside">Category <span class="badge text-bg-primary">1</span></button>
+          <div class="dropdown-menu p-3 small" style="min-width:180px">
+            <div class="form-check"><input class="form-check-input" type="checkbox" id="c1" checked><label class="form-check-label" for="c1">Electronics</label></div>
+            <div class="form-check"><input class="form-check-input" type="checkbox" id="c2"><label class="form-check-label" for="c2">Keys</label></div>
+            <div class="form-check"><input class="form-check-input" type="checkbox" id="c3"><label class="form-check-label" for="c3">Wallet</label></div>
+          </div>
+        </div>
+        <select class="form-select form-select-sm w-auto"><option>All locations</option><option>Library</option></select>
+        <select class="form-select form-select-sm w-auto"><option>Active</option><option>All</option></select>
+        <select class="form-select form-select-sm w-auto ms-auto"><option>Sort: Newest</option></select>
+      </div>
+    </form>
+
+    <div class="d-flex flex-wrap gap-2 align-items-center mb-3 small">
+      <span class="text-body-secondary">8 items</span>
+      <span class="badge rounded-pill tag">Electronics <a href="#" class="text-decoration-none ms-1">✕</a></span>
+      <a href="#">Clear all</a>
+    </div>
+    <div id="cards" class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 row-cols-xxl-4 g-3"></div>
+    <nav class="mt-4"><ul class="pagination pagination-sm justify-content-center">
+      <li class="page-item active"><a class="page-link" href="#">1</a></li>
+      <li class="page-item"><a class="page-link" href="#">2</a></li>
+      <li class="page-item"><a class="page-link" href="#">Next ›</a></li>
+    </ul></nav>
+  </main>
+</div>
+
+<div id="proto-switcher" title="Prototype switcher – use ← and → keys">
+  <button id="prev" aria-label="Previous variant">‹</button>
+  <div class="name" id="vname"></div>
+  <button id="next" aria-label="Next variant">›</button>
+  <div class="map" id="vmap"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+const ITEMS = [
+  ['FOUND', 'Black leather wallet', 'Library', '2nd floor near the printers', 'Dec 9, 2026', ['Wallet'], 'OPEN', '👛'],
+  ['LOST', 'Silver MacBook Air, sticker on lid', 'Library', 'Quiet study room 214', 'Dec 8, 2026', ['Electronics'], 'OPEN', '💻'],
+  ['FOUND', 'Set of 3 keys on red lanyard', 'Parking', 'Lot C', 'Dec 8, 2026', ['Keys'], 'CLAIMED', '🔑'],
+  ['LOST', 'Navy North Face jacket', 'Gym', 'Bleachers', 'Dec 7, 2026', ['Clothing'], 'PENDING', null],
+  ['FOUND', 'AirPods Pro case (no earbuds)', 'Cafeteria', 'Table by the windows', 'Dec 7, 2026', ['Electronics'], 'OPEN', '🎧'],
+  ['LOST', 'Brown backpack with laptop sleeve', 'Student Center', '', 'Dec 6, 2026', ['Bags', 'Electronics'], 'CLAIMED', '🎒'],
+  ['FOUND', 'TI-84 graphing calculator', 'Classroom Building', 'Room 204', 'Dec 5, 2026', ['Electronics'], 'RETURNED', '🧮'],
+  ['FOUND', 'Kindle Paperwhite', 'Dorms', 'Smith Hall common room', 'Dec 4, 2026', ['Electronics'], 'OPEN', null],
+];
+const STATUS = { OPEN: ['Open', 'text-bg-success'], CLAIMED: ['Claimed', 'text-bg-warning'],
+                 RETURNED: ['Returned', 'text-bg-secondary'], PENDING: ['Pending review', 'text-bg-info'] };
+
+function render() {
+  const strict = VARIANTS[v].key === 'c';
+  document.getElementById('cards').innerHTML = ITEMS.map(([type, title, loc, det, date, tags, status, emoji]) => {
+    const [slabel, scls] = STATUS[status];
+    return `<div class="col"><div class="card h-100 item-card ${type === 'LOST' ? 'lost' : ''}">
+      <div class="card-img-wrap">
+        ${emoji ? `<div class="card-img-top item-photo photo-bg">${emoji}</div>`
+                : `<div class="card-img-top item-photo none photo-bg">No photo</div>`}
+        <span class="badge ${type === 'LOST' ? 'b-lost' : 'b-found'}">${type}</span>
+      </div>
+      <div class="card-body d-flex flex-column">
+        <h6 class="card-title mb-1"><a class="stretched-link text-decoration-none" href="#">${title}</a></h6>
+        <div class="small text-body-secondary mb-2">📍 ${loc}${det ? ' · ' + det : ''}<br>📅 ${date}</div>
+        <div class="mb-3">${tags.map(t => `<span class="badge rounded-pill tag">${t}</span>`).join(' ')}</div>
+        <div class="mt-auto"><span class="badge ${strict ? 's-' + status : scls}">${slabel}</span></div>
+      </div></div></div>`;
+  }).join('');
+}
+
+const sw = c => `<span class="sw" style="background:${c}"></span>`;
+const M = sw('#4A0012'), W = sw('#FFFFFF'), C = sw('#332C2C');
+const VARIANTS = [
+  { key: 'a', name: 'Maroon sidebar + B underline',
+    map: `${M}sidebar, buttons, title underline · ${C}text · ${W}cards, active link · Lost/Found + status = original Bootstrap colours` },
+  { key: 'b', name: 'Charcoal sidebar, maroon accents',
+    map: `${C}sidebar, text, FOUND · ${M}active link, buttons, rules, LOST · ${W}page · status = Bootstrap colours` },
+  { key: 'c', name: 'White sidebar + maroon header band',
+    map: `${W}sidebar, page · ${M}header band, active bar, LOST · ${C}text, FOUND · status = palette only` },
+];
+let v = Math.min(Number(localStorage.getItem('proto-palette-variant-2') || 0), VARIANTS.length - 1);
+function renderAll() {
+  const cur = VARIANTS[v];
+  document.body.dataset.v = cur.key;
+  document.getElementById('vname').innerHTML = `<b>${cur.key.toUpperCase()}</b> · ${cur.name} <span style="color:#888">(${v + 1}/${VARIANTS.length})</span>`;
+  document.getElementById('vmap').innerHTML = cur.map;
+  render();
+}
+function go(d) { v = (v + d + VARIANTS.length) % VARIANTS.length; localStorage.setItem('proto-palette-variant-2', v); renderAll(); }
+document.getElementById('prev').onclick = () => go(-1);
+document.getElementById('next').onclick = () => go(1);
+document.addEventListener('keydown', e => {
+  if (['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+  if (e.key === 'ArrowLeft') go(-1);
+  if (e.key === 'ArrowRight') go(1);
+});
+renderAll();
+
+// Dark mode: Bootstrap 5.3 colour modes via data-bs-theme on <html>, remembered per browser.
+const html = document.documentElement, tbtn = document.getElementById('theme-toggle');
+function applyTheme(t) {
+  html.dataset.bsTheme = t;
+  tbtn.textContent = t === 'dark' ? '☀️ Light' : '🌙 Dark';
+  tbtn.setAttribute('aria-pressed', t === 'dark');
+  localStorage.setItem('theme', t);
+}
+tbtn.onclick = () => applyTheme(html.dataset.bsTheme === 'dark' ? 'light' : 'dark');
+applyTheme(localStorage.getItem('theme') || 'light');
+</script>
+</body>
+</html>

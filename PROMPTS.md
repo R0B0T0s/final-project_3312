@@ -28,6 +28,21 @@ Each entry has this shape:
     - **Deviations:** recommendations overridden, follow-up questions asked
     - **Sideways:** failures, wrong turns, and how they were caught
 
+## 2026-12-10 — Restyled the site in maroon/white/charcoal with a dark mode toggle
+
+### Prompts
+1. `/prototype Can you please restyle the website to use #4A0012 #FFFFFF and #332C2C`
+2. I really like A, but can you also include the underline from B? I also do not like the Found/Lost color change, please revert that back to it's original.
+3. Could you also include an outline for the items so that they don't meld with the background.
+4. Last change, can you add a toggleable dark mode.
+5. Apply it.
+6. update prompts
+
+### Summary
+- **Outcome:** Built `prototypes/palette-restyle.html`, which shows the Browse page with three ways to apply the palette: A, a maroon sidebar; B, a charcoal sidebar with maroon accents; C, a white sidebar with a maroon header band and badges limited to the three colours. The user chose A, then added B's maroon underline under page headings, thin outlines on item cards and the filter bar, and a dark mode toggle. "Apply it" moved this into the real site, mostly through a CSS block in `templates/base.html`. That block covers maroon buttons, links, focus rings, checkboxes, menu highlights and pagination, the maroon sidebar with a white pill for the current page, an outline on every card, and dark-mode colours. The **🌙 Dark mode** button sits in the sidebar, is remembered in `localStorage` and is applied before the page paints. Seven list/queue pages gained a `page-head` class for the underline. The Category filter count became maroon, and the sidebar Sign up button became white so it doesn't vanish on maroon. 181 tests pass. Nothing committed. The chosen direction was saved to Claude's memory.
+- **Deviations:** The user rejected the prototype's recolouring of the Lost/Found badges (Lost maroon, Found charcoal) and asked for the original red/blue. To keep Found blue without editing the badge template, Claude left Bootstrap's `--bs-primary` blue and applied maroon component by component. Danger/success buttons (Delete, Reject, Approve) also kept Bootstrap's red and green. In dark mode, links, outline buttons and the heading underline use lighter maroon tints (`#e3a3b0`, `#9c2a44`), because `#4A0012` is unreadable on charcoal. The prototype's three variants mostly differ in where the colours go rather than in layout, which the prototype skill warns against. Here the question itself was about colour, so Claude accepted that.
+- **Sideways:** Claude checked the real site with one headless-Chrome screenshot of the Browse page in light mode. Dark mode was never seen in the real app, because the headless browser couldn't set the saved theme, so that check was left to the user. Two bugs were caught by reading the CSS before any screenshot: hovering the current sidebar link would have turned its text white on its white pill, and tables and list groups would have shown a darker background than their cards in dark mode. Both were fixed before the screenshot. The prototype's dark mode was only tuned for variant A.
+
 ## 2026-12-10 — Implemented Phase 14: demo seed command
 
 ### Prompts
