@@ -1,0 +1,27 @@
+{# Plain links that keep every filter and the sort; boosted, they refresh toolbar and results together. #}
+{% if page.has_other_pages %}
+<nav aria-label="Pagination" class="mt-4 d-flex justify-content-end"
+     hx-boost="true" hx-target="#listing" hx-select="#listing" hx-swap="outerHTML show:top">
+  <ul class="pagination pagination-sm mb-0">
+    {% if pagination.previous is not None %}
+      <li class="page-item"><a class="page-link" href="{{ request.path }}{% if pagination.previous %}?{{ pagination.previous }}{% endif %}" aria-label="Previous page">&laquo;</a></li>
+    {% else %}
+      <li class="page-item disabled"><span class="page-link">&laquo;</span></li>
+    {% endif %}
+    {% for link in pagination.pages %}
+      {% if link is None %}
+        <li class="page-item disabled"><span class="page-link">…</span></li>
+      {% elif link.number == page.number %}
+        <li class="page-item active" aria-current="page"><span class="page-link">{{ link.number }}</span></li>
+      {% else %}
+        <li class="page-item"><a class="page-link" href="{{ request.path }}{% if link.query %}?{{ link.query }}{% endif %}">{{ link.number }}</a></li>
+      {% endif %}
+    {% endfor %}
+    {% if pagination.next is not None %}
+      <li class="page-item"><a class="page-link" href="{{ request.path }}?{{ pagination.next }}" aria-label="Next page">&raquo;</a></li>
+    {% else %}
+      <li class="page-item disabled"><span class="page-link">&raquo;</span></li>
+    {% endif %}
+  </ul>
+</nav>
+{% endif %}

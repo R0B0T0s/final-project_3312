@@ -46,6 +46,12 @@
         {% endfor %}
       </select>
 
+      <select class="form-select form-select-sm w-auto ms-auto" name="sort" aria-label="Sort">
+        {% for value, label in form.fields.sort.choices %}
+          <option value="{{ value }}" {% if form.current_sort == value %}selected{% endif %}>Sort: {{ label }}</option>
+        {% endfor %}
+      </select>
+
       <noscript><button type="submit" class="btn btn-sm btn-primary">Apply</button></noscript>
     </div>
   </form>

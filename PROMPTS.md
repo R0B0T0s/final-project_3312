@@ -28,6 +28,24 @@ Each entry has this shape:
     - **Deviations:** recommendations overridden, follow-up questions asked
     - **Sideways:** failures, wrong turns, and how they were caught
 
+## 2026-12-10 — Implemented Phase 9: listing sort and pagination
+
+### Prompts
+1. `/implement @prd/lost-and-found.md @plans/lost-and-found.md Implement phase 9`
+2. I approve *(approved the three TDD behaviors: each sort order, 12 per page, page links keep the filters and sort)*
+3. I approve *(approved the sort RED test, including case-insensitive title order and an unknown sort falling back to newest)*
+4. yes, move on to behavior 2
+5. I approve *(approved the pagination RED test, including out-of-range and junk page numbers)*
+6. Move on
+7. I approve *(approved the page-links RED test)*
+8. Yes, continue with the rest of the phase
+9. Manual verification passed
+
+### Summary
+- **Outcome:** Added a `sort` field and `SORTS` table to the listing form (newest default, oldest, title A–Z case-insensitive, location A–Z, newest breaking ties), applied last in `filter_items`. The listing view paginates 12 per page with `Paginator.get_page`, and a new `_pagination.html` renders right-aligned previous/numbered/next links (with elided ranges) as plain, HTMX-boosted hrefs built by `ListingFilterForm.page_query`, so they keep every filter and the sort with or without JavaScript. Added a "Sort:" select to the toolbar. Filter chips and "Clear all" now keep the sort and reset to page 1, and the count line shows the total plus "showing X–Y". Seven new tests in `items/tests/test_listing_sort_pagination.py`; 105 tests pass, ruff clean. The user verified the phase manually in the browser.
+- **Deviations:** None. All three TDD tests were approved as written.
+- **Sideways:** The first sort test used a non-existent `Location.PARKING_LOT` and a comment claiming codes and labels sort differently; checking the model showed they sort identically, so the test was repaired mechanically (assertions unchanged) and location sorting uses the stored code. A Python rewrite of `listing.py` failed once on Windows' default cp1252 encoding and was rerun with UTF-8. Pagination moved the result count from the page length to the total, which was caught before the template was finished. Ruff flagged two unused loop variables in the new tests, fixed automatically.
+
 ## 2026-12-10 — Implemented Phase 8: listing search and filters over HTMX
 
 ### Prompts

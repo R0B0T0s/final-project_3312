@@ -1,6 +1,7 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
+from django.core.paginator import Paginator
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.cache import patch_vary_headers
 from django.views.decorators.http import require_POST
@@ -16,10 +17,31 @@ def is_htmx(request):
     return request.headers.get("HX-Request") == "true"
 
 
+PAGE_SIZE = 12
+
+
+def pagination(form, page):
+    """Previous, numbered and next links for ``page``; each query keeps the filters and sort.
+
+    A numbered entry of ``None`` stands for a gap ("…") in a long page range.
+    """
+    paginator = page.paginator
+    return {
+        "previous": form.page_query(page.previous_page_number()) if page.has_previous() else None,
+        "next": form.page_query(page.next_page_number()) if page.has_next() else None,
+        "pages": [
+            None if n == paginator.ELLIPSIS else {"number": n, "query": form.page_query(n)}
+            for n in paginator.get_elided_page_range(page.number, on_each_side=2, on_ends=1)
+        ],
+    }
+
+
 def item_list(request):
     form = ListingFilterForm(request.GET)
     items = filter_items(Item.objects.public(), form.filters()).prefetch_related("tags")
-    context = {"items": items, "form": form}
+    # get_page clamps out-of-range numbers to the last page and junk to the first.
+    page = Paginator(items, PAGE_SIZE).get_page(request.GET.get("page"))
+    context = {"items": page, "page": page, "pagination": pagination(form, page), "form": form}
     # The toolbar swaps only #results; any other request (chip links, history) gets the page.
     if is_htmx(request) and request.headers.get("HX-Target") == "results":
         response = render(request, "items/_results.html", context)

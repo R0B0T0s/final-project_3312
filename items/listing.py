@@ -4,6 +4,7 @@ from urllib.parse import urlencode
 
 from django import forms
 from django.db.models import Q
+from django.db.models.functions import Lower
 
 from .models import Item, Tag
 
@@ -27,6 +28,16 @@ STATUS_FILTERS = {
 }
 DEFAULT_STATUS = "ACTIVE"
 
+# Each sort choice and its ordering; newest first breaks ties.
+SORTS = {
+    "newest": ("Newest", ("-created",)),
+    "oldest": ("Oldest", ("created",)),
+    "title": ("Title A–Z", (Lower("title"), "-created")),
+    # Location codes sort in the same order as their labels.
+    "location": ("Location A–Z", ("location", "-created")),
+}
+DEFAULT_SORT = "newest"
+
 
 class ListingFilterForm(forms.Form):
     q = forms.CharField(required=False)
@@ -40,6 +51,9 @@ class ListingFilterForm(forms.Form):
     )
     status = forms.ChoiceField(
         choices=[(key, label) for key, (label, _) in STATUS_FILTERS.items()], required=False
+    )
+    sort = forms.ChoiceField(
+        choices=[(key, label) for key, (label, _) in SORTS.items()], required=False
     )
 
     def filters(self):
@@ -69,16 +83,39 @@ class ListingFilterForm(forms.Form):
             active.append(("status", self.current_status, f"Status: {label}"))
         return active
 
+    @property
+    def current_sort(self):
+        return self.filters().get("sort") or DEFAULT_SORT
+
+    def _sort_param(self):
+        return [] if self.current_sort == DEFAULT_SORT else [("sort", self.current_sort)]
+
     def chips(self):
-        """Each active filter with the query string that keeps every *other* filter."""
+        """Each active filter with the query string that keeps every *other* filter and the sort.
+
+        Removing a filter changes the results, so the links start again at page 1.
+        """
         active = self.active_filters()
         return [
             {
                 "label": label,
-                "query": urlencode([(k, v) for k, v, _ in active if (k, v) != (param, value)]),
+                "query": urlencode(
+                    [(k, v) for k, v, _ in active if (k, v) != (param, value)] + self._sort_param()
+                ),
             }
             for param, value, label in active
         ]
+
+    def clear_all_query(self):
+        """ "Clear all" drops every filter but keeps the sort."""
+        return urlencode(self._sort_param())
+
+    def page_query(self, number):
+        """The query string for page ``number``, keeping every filter and the sort."""
+        params = [(k, v) for k, v, _ in self.active_filters()] + self._sort_param()
+        if number != 1:
+            params.append(("page", number))
+        return urlencode(params)
 
 
 def filter_items(queryset, filters):
@@ -106,4 +143,5 @@ def filter_items(queryset, filters):
     if tags:
         # Match ANY selected tag; the join repeats items with several matches, so de-duplicate.
         queryset = queryset.filter(tags__in=tags).distinct()
-    return queryset
+    _, ordering = SORTS[filters.get("sort") or DEFAULT_SORT]
+    return queryset.order_by(*ordering)

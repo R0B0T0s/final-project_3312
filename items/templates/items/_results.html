@@ -2,23 +2,24 @@
 {# Chip and "Clear all" links are plain links; boosted, they refresh toolbar and results together. #}
 <div class="d-flex flex-wrap gap-2 align-items-center mb-3 small"
      hx-boost="true" hx-target="#listing" hx-select="#listing" hx-swap="outerHTML">
-  <span class="text-body-secondary">{{ items|length }} item{{ items|length|pluralize }}</span>
+  <span class="text-body-secondary">{{ page.paginator.count }} item{{ page.paginator.count|pluralize }}{% if page.has_other_pages %} · showing {{ page.start_index }}–{{ page.end_index }}{% endif %}</span>
   {% for chip in chips %}
     <span class="badge rounded-pill text-bg-light border fw-normal" data-chip>{{ chip.label }}
       <a class="text-decoration-none ms-1" href="{{ request.path }}{% if chip.query %}?{{ chip.query }}{% endif %}" aria-label="Remove filter {{ chip.label }}">✕</a></span>
   {% endfor %}
-  {% if chips %}<a class="small" href="{{ request.path }}" data-clear-all>Clear all</a>{% endif %}
+  {% if chips %}{% with clear=form.clear_all_query %}<a class="small" href="{{ request.path }}{% if clear %}?{{ clear }}{% endif %}" data-clear-all>Clear all</a>{% endwith %}{% endif %}
 </div>
 {% if items %}
   <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 row-cols-xxl-4 g-3">
     {% for item in items %}{% include "items/_item_card.html" %}{% endfor %}
   </div>
+  {% include "items/_pagination.html" %}
 {% else %}
   <div class="text-center py-5 text-body-secondary" hx-boost="true" hx-target="#listing" hx-select="#listing" hx-swap="outerHTML">
     <div class="fs-1">🤷</div>
     {% if chips %}
       <p class="mb-2">No items match these filters.</p>
-      <a class="btn btn-sm btn-outline-secondary" href="{{ request.path }}">Clear all filters</a>
+      {% with clear=form.clear_all_query %}<a class="btn btn-sm btn-outline-secondary" href="{{ request.path }}{% if clear %}?{{ clear }}{% endif %}">Clear all filters</a>{% endwith %}
     {% else %}
       <p class="mb-0">No items have been posted yet.</p>
     {% endif %}
