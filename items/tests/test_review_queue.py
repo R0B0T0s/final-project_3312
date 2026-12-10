@@ -41,6 +41,8 @@ def test_queue_lists_others_pending_posts_oldest_first_as_full_cards(
     assert "Bags" in html and "Keys" in html
     assert student.username in html
     assert f'hx-post="{reverse("items:approve", args=[newer.pk])}"' in html
+    assert f'hx-post="{reverse("items:reject", args=[newer.pk])}"' in html
+    assert 'name="reason"' in html
 
 
 @pytest.mark.django_db

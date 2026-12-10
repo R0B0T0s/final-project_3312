@@ -63,3 +63,23 @@ class InviteCode(models.Model):
     @property
     def is_used(self):
         return self.used_by_id is not None or self.used_at is not None
+
+
+class Notice(models.Model):
+    """A simple in-app message for a user, e.g. "your post was rejected"."""
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="notices")
+    message = models.TextField()
+    created = models.DateTimeField(auto_now_add=True)
+    read = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ["-created", "-pk"]
+
+    def __str__(self):
+        return f"To {self.user}: {self.message[:50]}"
+
+
+def notify(user, message):
+    """Create an unread notice for ``user``."""
+    return Notice.objects.create(user=user, message=message)

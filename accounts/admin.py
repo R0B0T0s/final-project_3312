@@ -1,7 +1,7 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 
-from .models import InviteCode, User
+from .models import InviteCode, Notice, User
 
 
 @admin.register(User)
@@ -26,3 +26,11 @@ class InviteCodeAdmin(admin.ModelAdmin):
         if not change:
             obj.created_by = request.user
         super().save_model(request, obj, form, change)
+
+
+@admin.register(Notice)
+class NoticeAdmin(admin.ModelAdmin):
+    list_display = ("user", "message", "created", "read")
+    list_filter = ("read",)
+    search_fields = ("user__username", "message")
+    ordering = ("-created",)

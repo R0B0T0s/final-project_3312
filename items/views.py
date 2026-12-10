@@ -63,3 +63,27 @@ def item_approve(request, pk):
         return render(request, "items/_pending_count.html", {"oob": True})
     messages.success(request, f"“{item.title}” is now public.")
     return redirect("items:review_queue")
+
+
+REASON_REQUIRED = "A reason is required to reject a post."
+
+
+@require_POST
+@faculty_required
+def item_reject(request, pk):
+    item = get_object_or_404(Item, pk=pk)
+    reason = request.POST.get("reason", "").strip()
+    if not reason:
+        # Apply the reviewer rules first, so a refused reviewer gets 403 rather than the card.
+        item._check_reviewer(request.user)
+        if is_htmx(request):
+            context = {"item": item, "reject_error": REASON_REQUIRED}
+            return render(request, "items/_review_card.html", context)
+        messages.error(request, f"“{item.title}” was not rejected. {REASON_REQUIRED}")
+        return redirect("items:review_queue")
+    item.reject(request.user, reason)
+    if is_htmx(request):
+        # No card in the response, so htmx's outerHTML swap removes it; refresh the sidebar count.
+        return render(request, "items/_pending_count.html", {"oob": True})
+    messages.success(request, f"“{item.title}” was rejected and the poster was told why.")
+    return redirect("items:review_queue")

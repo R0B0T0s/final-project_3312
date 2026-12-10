@@ -28,6 +28,23 @@ Each entry has this shape:
     - **Deviations:** recommendations overridden, follow-up questions asked
     - **Sideways:** failures, wrong turns, and how they were caught
 
+## 2026-12-10 — Implemented Phase 6: reject with a reason, and notices
+
+### Prompts
+1. `/implement @prd/lost-and-found.md @plans/lost-and-found.md Implement phase 6`
+2. Go ahead *(approved the three TDD behaviors: `Item.reject` rules, the reject endpoint's HTMX/plain-POST/blank-reason/403 responses, the unread notice count dropping to zero after viewing)*
+3. Pass it *(approved the `Item.reject` RED tests)*
+4. Move on
+5. Pass it *(approved the reject-endpoint RED test, including the card coming back with an inline error on a blank HTMX reason)*
+6. Move on
+7. Pass it *(approved the unread-notice RED tests)*
+8. Manual verification passed
+
+### Summary
+- **Outcome:** Added `accounts.Notice` (user, message, created, read) with a `notify(user, message)` helper, registered in the admin site. `Item.reject(reviewer, reason)` requires a non-blank reason (`ValueError`), reuses `_check_reviewer` (Faculty/Admin only, no self-review, Pending only), deletes the item and sends the owner a notice with the title and reason. `Item.delete()` now removes the photo file, ready for Phase 7. The review card moved into `items/_review_card.html` and gained a reason box and Reject button next to Approve. The `items:reject` view removes the card over HTMX (updating the pending count out of band), redirects with a message on a plain POST, and on a blank reason returns the card with an inline error (HTMX) or redirects with an error message. A context processor gives the sidebar a red unread-notice badge, shown only when the count is above zero. `/accounts/notices/` lists the user's notices, highlights the new ones on first view, and marks them read. 79 tests pass; three behaviors were built test-first, plus ordinary tests for the queue's reject form, the out-of-band count after rejecting, and GET being refused.
+- **Deviations:** None from the recommended answers. Behavior 1 was split into three test functions instead of one, so a failure points at the exact rule; this was flagged at the RED step and approved. The endpoint's blank-reason design (return the card with an inline error rather than an error status) was flagged at its RED step and approved.
+- **Sideways:** While extracting the review card, a scripted text replacement expected the wrong indentation. The assertion fired after the queue page had already been rewritten but before the card file was created, so the card template was then written directly and the tests confirmed nothing was lost. Known limits, left as is: deleting items in bulk through a queryset skips `Item.delete()` and leaves photo files behind (nothing in the app does that yet), and the view calls the model's private `_check_reviewer` for the blank-reason case.
+
 ## 2026-12-10 — Implemented Phase 5: approve to publish (review queue, public listing, detail page)
 
 ### Prompts

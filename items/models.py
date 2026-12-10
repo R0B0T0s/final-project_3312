@@ -2,6 +2,8 @@ from django.conf import settings
 from django.core.exceptions import PermissionDenied
 from django.db import models
 
+from accounts.models import notify
+
 from .validators import validate_item_date, validate_item_photo
 
 
@@ -109,6 +111,26 @@ class Item(models.Model):
         self._check_reviewer(reviewer)
         self.status = self.Status.OPEN
         self.save(update_fields=["status", "updated"])
+
+    def reject(self, reviewer, reason):
+        """Faculty or Admin (not the owner) reject a Pending post with a reason.
+
+        The post (and its photo) is deleted and the owner gets a notice with the reason.
+        """
+        reason = (reason or "").strip()
+        if not reason:
+            raise ValueError("A reason is required to reject a post.")
+        self._check_reviewer(reviewer)
+        owner, title = self.owner, self.title
+        self.delete()
+        notify(owner, f"Your post “{title}” was rejected and removed. Reason: {reason}")
+
+    def delete(self, *args, **kwargs):
+        photo_name, storage = self.photo.name, self.photo.storage
+        result = super().delete(*args, **kwargs)
+        if photo_name:
+            storage.delete(photo_name)
+        return result
 
     def _check_reviewer(self, reviewer):
         if not reviewer.is_faculty_or_above:
