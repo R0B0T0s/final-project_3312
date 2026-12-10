@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Report an item · Campus Lost &amp; Found{% endblock %}
+{% block content %}
+<div class="card shadow-sm border-0" style="max-width:640px">
+  <div class="card-body">
+    <h4 class="mb-1">Report an item</h4>
+    <p class="text-body-secondary small mb-3">New posts are reviewed by faculty before they appear publicly.</p>
+    <form method="post" enctype="multipart/form-data" novalidate>
+      {% csrf_token %}
+      {% for error in form.non_field_errors %}
+        <div class="alert alert-danger py-2">{{ error }}</div>
+      {% endfor %}
+
+      <fieldset class="mb-3">
+        <legend class="form-label fs-6">{{ form.type.label }}</legend>
+        {% for radio in form.type %}
+          <div class="form-check form-check-inline">
+            <input class="form-check-input" type="radio" name="{{ radio.data.name }}" id="{{ radio.id_for_label }}"
+                   value="{{ radio.data.value }}" {% if radio.data.selected %}checked{% endif %}>
+            <label class="form-check-label" for="{{ radio.id_for_label }}">{% if radio.data.value == 'LOST' %}Lost something{% else %}Found something{% endif %}</label>
+          </div>
+        {% endfor %}
+        {% for error in form.type.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+      </fieldset>
+
+      {% include "items/_field.html" with field=form.title %}
+
+      <div class="mb-3">
+        <label class="form-label" for="{{ form.description.id_for_label }}">{{ form.description.label }}</label>
+        <textarea name="{{ form.description.html_name }}" id="{{ form.description.id_for_label }}" rows="4"
+                  class="form-control{% if form.description.errors %} is-invalid{% endif %}">{{ form.description.value|default:'' }}</textarea>
+        {% for error in form.description.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+      </div>
+
+      <div class="row">
+        <div class="col-md-6 mb-3">
+          <label class="form-label" for="{{ form.location.id_for_label }}">{{ form.location.label }}</label>
+          <select name="{{ form.location.html_name }}" id="{{ form.location.id_for_label }}"
+                  class="form-select{% if form.location.errors %} is-invalid{% endif %}">
+            {% for value, label in form.location.field.choices %}
+              <option value="{{ value }}" {% if form.location.value == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+          {% for error in form.location.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+        </div>
+        <div class="col-md-6">
+          {% include "items/_field.html" with field=form.date input_type="date" %}
+        </div>
+      </div>
+
+      {% include "items/_field.html" with field=form.location_details %}
+
+      <div class="mb-3">
+        <label class="form-label" for="{{ form.photo.id_for_label }}">{{ form.photo.label }} <span class="text-body-secondary">(optional)</span></label>
+        <input type="file" name="{{ form.photo.html_name }}" id="{{ form.photo.id_for_label }}" accept="image/*"
+               class="form-control{% if form.photo.errors %} is-invalid{% endif %}">
+        {% for error in form.photo.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+      </div>
+
+      <fieldset class="mb-3">
+        <legend class="form-label fs-6">{{ form.tags.label }}</legend>
+        {% for checkbox in form.tags %}
+          <div class="form-check form-check-inline">
+            <input class="form-check-input" type="checkbox" name="{{ checkbox.data.name }}" id="{{ checkbox.id_for_label }}"
+                   value="{{ checkbox.data.value }}" {% if checkbox.data.selected %}checked{% endif %}>
+            <label class="form-check-label" for="{{ checkbox.id_for_label }}">{{ checkbox.choice_label }}</label>
+          </div>
+        {% endfor %}
+        {% for error in form.tags.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+        <div class="form-text">{{ form.tags.help_text }}</div>
+      </fieldset>
+
+      <button type="submit" class="btn btn-primary">Submit for review</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

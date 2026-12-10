@@ -16,8 +16,8 @@
       <li><a class="nav-link {% if section == 'home' %}active{% else %}text-white-50{% endif %}" href="{% url 'home' %}">Browse items</a></li>
       {% if user.is_authenticated %}
         {# Placeholder targets until their phases are built #}
-        <li><a class="nav-link text-white-50" href="#">Report an item</a></li>
-        <li><a class="nav-link text-white-50" href="#">My posts</a></li>
+        <li><a class="nav-link {% if section == 'create' %}active{% else %}text-white-50{% endif %}" href="{% url 'items:create' %}">Report an item</a></li>
+        <li><a class="nav-link {% if section == 'my_posts' %}active{% else %}text-white-50{% endif %}" href="{% url 'items:my_posts' %}">My posts</a></li>
         <li><a class="nav-link text-white-50" href="#">My claims</a></li>
         <li><a class="nav-link text-white-50" href="#">Notices</a></li>
       {% endif %}

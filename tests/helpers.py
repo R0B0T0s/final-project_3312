@@ -37,3 +37,22 @@ def make_user(role=User.Role.STUDENT, *, suspended_for=None, username=None, emai
 
 def make_suspended_user(role=User.Role.STUDENT, days=7, **kwargs):
     return make_user(role, suspended_for=timedelta(days=days), **kwargs)
+
+
+def make_item(owner, *, status=None, tags=("Other",), **fields):
+    """Create an item owned by ``owner``. ``tags`` are names of existing (seeded) tags."""
+    from items.models import Item, Tag
+
+    n = next(_seq)
+    values = {
+        "type": Item.Type.FOUND,
+        "title": f"Item {n}",
+        "description": f"Description for item {n}.",
+        "location": Item.Location.LIBRARY,
+        "date": timezone.localdate(),
+        "status": status or Item.Status.PENDING,
+    }
+    values.update(fields)
+    item = Item.objects.create(owner=owner, **values)
+    item.tags.set(Tag.objects.filter(name__in=tags))
+    return item

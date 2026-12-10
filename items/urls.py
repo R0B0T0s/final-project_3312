@@ -2,7 +2,9 @@ from django.urls import path
 
 from . import views
 
+app_name = "items"
+
 urlpatterns = [
-    # Placeholder browse page; becomes the public listing in Phase 5.
-    path("", views.home, name="home"),
+    path("items/new/", views.item_create, name="create"),
+    path("items/mine/", views.my_posts, name="my_posts"),
 ]

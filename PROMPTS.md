@@ -28,6 +28,25 @@ Each entry has this shape:
     - **Deviations:** recommendations overridden, follow-up questions asked
     - **Sideways:** failures, wrong turns, and how they were caught
 
+## 2026-12-10 — Implemented Phase 3: create a post and see it Pending in My posts
+
+### Prompts
+1. `/implement @prd/lost-and-found.md @plans/lost-and-found.md Implement phase 3`
+2. I approve *(approved the three TDD behaviors: the six initial tags exist in a fresh database, creating a post saves it Pending and owned by the poster, My posts lists only my posts with status badges)*
+3. yes, make it pass *(approved the tag-seeding RED test)*
+4. yes, move on to behavior 2
+5. yes, make it pass *(approved the create-post RED test)*
+6. yes, move on to behavior 3
+7. yes, make it pass *(approved the My posts RED test)*
+8. yes, finish the rest of the phase
+9. 1 problem and 1 change. The problem is that when selecting whether you lost of found an item, there is a third (default) option that does nothing, please remove that. What I would change is the location option "Parking", I would change that to "Parking Lot".
+10. Manual verification has passed.
+
+### Summary
+- **Outcome:** Added `items.Tag` and `items.Item` (type, title, description, fixed location choices, location details, date, optional year/month photo, status, owner, claim fields, timestamps, tags M2M) in migration `0001_initial`, and a `RunPython` data migration `0002_seed_initial_tags` for Electronics, Bags, Keys, Clothing, Wallet and Other. `ItemForm` (Lost/Found radios, date input, tag checkboxes with at least one required) backs a login-only Report an item page that saves the post as Pending with the server-set owner and redirects to a login-only My posts table with type and status badges (reusable `_type_badge.html` and `_status_badge.html`). The sidebar links to both pages, and Tag and Item are registered in the admin site. `tests/helpers.py` gained `make_item`. 40 tests pass; three were built test-first, including a test that a forged `status`/`owner` in the POST is ignored.
+- **Deviations:** Items URLs are now namespaced (`items:`) as the plan specifies, so the `home` route moved to `config/urls.py`. The HTML date input from Phase 4 was added early to make the form usable; date and photo validation rules stay in Phase 4. After manual testing, the blank third Lost/Found radio option was removed and the Parking location label became "Parking Lot" (value unchanged, migration `0003_parking_lot_label`, PRD updated).
+- **Sideways:** The first RED run for My posts raised a `KeyError` (no `items` in the context) rather than failing an assertion, so the stub view was given an empty list and re-run. One finishing test expected an escaped apostrophe in literal template text and was corrected. The blank radio option, Django's `---------` choice for a model field with no default, was missed until manual verification.
+
 ## 2026-12-10 — Implemented Phase 2: faculty invite codes
 
 ### Prompts

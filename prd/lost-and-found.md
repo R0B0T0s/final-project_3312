@@ -145,7 +145,7 @@ A campus Lost & Found web application where:
 - The signup form extends the standard user creation form with a required email and an optional invite code field. A blank code gives Student. A valid unused code gives Faculty and marks the code used (who and when). An invalid or used code gives a form error.
 
 ### Item model and lifecycle
-- Item fields: type (Lost/Found), title, description, location (fixed choices: Library, Cafeteria, Student Center, Dorms, Gym, Parking, Classroom Building, Other), location details (optional free text), date, photo (optional), status, owner (FK to user), claimed_by (nullable FK to user), claimed_at (nullable datetime), claim_note (text, up to 500 characters, required when claiming), and created/updated timestamps for sorting.
+- Item fields: type (Lost/Found), title, description, location (fixed choices: Library, Cafeteria, Student Center, Dorms, Gym, Parking Lot, Classroom Building, Other), location details (optional free text), date, photo (optional), status, owner (FK to user), claimed_by (nullable FK to user), claimed_at (nullable datetime), claim_note (text, up to 500 characters, required when claiming), and created/updated timestamps for sorting.
 - A single status field with values Pending, Open, Claimed, Returned. There is no Closed and no Rejected status.
 - Transitions:
   - Create → Pending.

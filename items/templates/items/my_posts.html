@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}My posts · Campus Lost &amp; Found{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h4 class="mb-0">My posts</h4>
+  <a class="btn btn-primary btn-sm" href="{% url 'items:create' %}">+ Report an item</a>
+</div>
+{% if items %}
+  <div class="card shadow-sm border-0">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light small">
+          <tr><th>Type</th><th>Title</th><th>Location</th><th>Date</th><th>Tags</th><th>Status</th></tr>
+        </thead>
+        <tbody>
+          {% for item in items %}
+            <tr>
+              <td>{% include "items/_type_badge.html" %}</td>
+              <td class="fw-semibold">{{ item.title }}</td>
+              <td class="small">{{ item.get_location_display }}{% if item.location_details %}<div class="text-body-secondary">{{ item.location_details }}</div>{% endif %}</td>
+              <td class="small text-nowrap">{{ item.date|date:"M j, Y" }}</td>
+              <td>{% for tag in item.tags.all %}<span class="badge rounded-pill bg-light text-dark border fw-normal">{{ tag.name }}</span> {% endfor %}</td>
+              <td>{% include "items/_status_badge.html" %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <p class="small text-body-secondary mt-2">Posts marked <em>Pending review</em> become public once a faculty member approves them.</p>
+{% else %}
+  <div class="card card-body shadow-sm border-0 text-body-secondary">
+    You haven't posted anything yet. <a href="{% url 'items:create' %}">Report a lost or found item</a>.
+  </div>
+{% endif %}
+{% endblock %}
