@@ -1,0 +1,7 @@
+Q1- In my proposal I stated that a "messaging function with notifications" would be considered out of scope. However, Claude Code created a very simple version that functions. It is one way and it is only one message/notification, but I thought that having any kind of messaging system would bog down what the purpose of the project would be. When trying to claim a lost/found object, you can write a little message saying where you are going to be or specifics about the item. 
+
+Q2- During the grill me session, I was asked during question 2 what all a suspended user could still do once suspended. I was given three options, but instead chose to modify the second option given to me. I wanted suspended users to still be able to see and claim lost items. They cannot create posts or report users, but I still allowed a bit of leeway. 
+
+Q3- I am confident in every single aspect of my website. Obviously given enough time some problem will crop up, but in the aspect of it's function and presentation I am proud to say that this is my project. 
+
+Q4- So in homework 5, homework 6, and project 1 I forgot to include parts of PROMPTS.md. I fixed this problem in this project by completely starting from scratch. This is my second attempt for a final project. I am much happier with this project than my last one. I will have the other project's prompts.md file attached for proof. 
