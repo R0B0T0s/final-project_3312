@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Currently suspended · Campus Lost &amp; Found{% endblock %}
+{% block content %}
+<div class="mb-3">
+  <h4 class="mb-0">Currently suspended</h4>
+  <p class="small text-body-secondary mb-0">Accounts whose suspension hasn't ended yet, ending soonest first. Suspensions end on their own; lift one to end it early.</p>
+</div>
+<div id="suspended-list" class="list-group shadow-sm" style="max-width:56rem">
+  {% for suspended in suspended_users %}
+    <div id="suspended-{{ suspended.pk }}" class="list-group-item d-flex justify-content-between align-items-center gap-3 suspended-row">
+      <div>
+        <div class="fw-semibold">{{ suspended.username }} <span class="badge text-bg-secondary align-middle">{{ suspended.get_role_display }}</span></div>
+        <div class="small text-body-secondary">
+          {{ suspended.email }} ·
+          {% if suspended.is_permanently_suspended %}Suspended permanently{% else %}Suspended until {{ suspended.suspended_until|date:"M j, Y, g:i a" }}{% endif %}
+        </div>
+      </div>
+      <form method="post" action="{% url 'accounts:lift_suspension' suspended.pk %}"
+            hx-post="{% url 'accounts:lift_suspension' suspended.pk %}" hx-target="#suspended-{{ suspended.pk }}" hx-swap="outerHTML">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-outline-success btn-sm">Lift suspension</button>
+      </form>
+    </div>
+  {% endfor %}
+  <div class="list-group-item text-body-secondary suspended-empty">Nobody is suspended right now.</div>
+</div>
+{% endblock %}

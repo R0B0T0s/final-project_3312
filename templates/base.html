@@ -16,6 +16,7 @@
                        background: #e9ecef; color: #6c757d; font-size: .875rem; }
     #review-list:has(.review-card) .review-empty { display: none; }
     #report-list:has(.report-card) .report-empty { display: none; }
+    #suspended-list:has(.suspended-row) .suspended-empty { display: none; }
   </style>
 </head>
 <body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
@@ -38,6 +39,7 @@
         <li><a class="nav-link d-flex justify-content-between align-items-center {% if section == 'review_queue' %}active{% else %}text-white-50{% endif %}" href="{% url 'items:review_queue' %}">Review queue {% include "items/_pending_count.html" %}</a></li>
         {% if user.is_admin_role %}
           <li><a class="nav-link d-flex justify-content-between align-items-center {% if section == 'report_queue' %}active{% else %}text-white-50{% endif %}" href="{% url 'accounts:report_queue' %}">Account reports {% include "accounts/_report_count.html" %}</a></li>
+          <li><a class="nav-link {% if section == 'suspended_users' %}active{% else %}text-white-50{% endif %}" href="{% url 'accounts:suspended_users' %}">Currently suspended</a></li>
         {% endif %}
       </ul>
     {% endif %}
@@ -46,6 +48,7 @@
       {% if user.is_authenticated %}
         Signed in as<br>
         <span class="text-white">{{ user.username }} · {{ user.get_role_display }}</span>
+        {% if user.is_suspended %}<br><span class="badge text-bg-danger mt-1">Suspended {% if user.is_permanently_suspended %}permanently{% else %}until {{ user.suspended_until|date:"M j, g:i a" }}{% endif %}</span>{% endif %}
         <form method="post" action="{% url 'logout' %}" class="mt-2">
           {% csrf_token %}
           <button type="submit" class="btn btn-outline-light btn-sm">Log out</button>

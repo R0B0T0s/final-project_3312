@@ -28,6 +28,22 @@ Each entry has this shape:
     - **Deviations:** recommendations overridden, follow-up questions asked
     - **Sideways:** failures, wrong turns, and how they were caught
 
+## 2026-12-10 — Implemented Phase 13: suspension enforcement, expiry, lifting
+
+### Prompts
+1. `/implement @prd/lost-and-found.md @plans/lost-and-found.md Implement Phase 13`
+2. Go ahead *(approved the three TDD behaviors: suspended users can't create, edit or report; an expired suspension blocks nothing; the Currently suspended page lists only active suspensions and Lift clears one)*
+3. Go ahead *(approved the RED test for blocking create, edit and report)*
+4. Go ahead *(agreed the GREEN implements the behavior; move on to expiry)*
+5. Go ahead *(accepted the expiry test, which passed without a RED, after a temporary mutation check showed it can fail; move on to the Currently suspended page)*
+6. Go ahead *(approved the RED test for the Currently suspended page and Lift)*
+7. Manual verification has passed
+
+### Summary
+- **Outcome:** Added a `not_suspended_required` decorator on the create-post, edit-post and report-account views. Suspended users get a 403 "Your account is suspended until …" page (or "permanently"), which also lists what they can still do. The model rules enforce the same block: `Item.can_edit` / `save_edit` refuse suspended owners, `User.can_be_reported_by` returns False for a suspended reporter, and `AccountReport.file` raises `PermissionDenied`. As a result, the Edit buttons (detail page and My posts) and the "Report this user" links are hidden from suspended users. Added `User.is_permanently_suspended`, `User.objects.currently_suspended()` and `User.lift_suspension(admin)`. Added an Admin-only "Currently suspended" page (`accounts:suspended_users`), linked under Moderation, whose Lift suspension button removes the row over HTMX and redirects with a message as a plain POST. Suspended users see a red "Suspended until …" badge in the sidebar. Claim, cancel, release, mark Returned and delete still work while suspended, and suspending leaves existing posts' statuses alone (tested). 179 tests pass, ruff is clean, no migrations were needed.
+- **Deviations:** None. All three TDD behaviors and both RED tests were approved as proposed. Claude kept the "Report an item" links visible to suspended users on purpose, so clicking one explains the suspension instead of hiding the option. Lifting a suspension sends no notice, because the PRD's notice list doesn't include one.
+- **Sideways:** The expiry test passed straight away, since behavior 1 already relied on the time-based `is_suspended`. Claude said so, then temporarily broke `is_suspended` to confirm the test fails (403 instead of 302) before restoring it. One normal test failed at first because `admin_client` and `faculty_client` share the same `client`, so the second login replaced the first. The test was rewritten to log in one user at a time. A docstring line was too long for ruff and was shortened.
+
 ## 2026-12-10 — Implemented Phase 12: account reports and the admin report queue
 
 ### Prompts

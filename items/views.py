@@ -6,7 +6,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.cache import patch_vary_headers
 from django.views.decorators.http import require_POST
 
-from accounts.decorators import faculty_required
+from accounts.decorators import faculty_required, not_suspended_required
 
 from .forms import ClaimForm, ItemForm
 from .listing import ListingFilterForm, filter_items
@@ -76,7 +76,7 @@ def detail_context(request, item, claim_form=None):
     }
 
 
-@login_required
+@not_suspended_required
 def item_create(request):
     form = ItemForm(request.POST or None, request.FILES or None)
     if request.method == "POST" and form.is_valid():
@@ -90,7 +90,7 @@ def item_create(request):
     return render(request, "items/item_form.html", {"form": form})
 
 
-@login_required
+@not_suspended_required
 def item_edit(request, pk):
     item = get_object_or_404(Item, pk=pk)
     if not item.can_edit(request.user):

@@ -14,6 +14,10 @@ class CustomUserManager(UserManager):
         extra_fields.setdefault("role", User.Role.ADMIN)
         return super().create_superuser(username, email, password, **extra_fields)
 
+    def currently_suspended(self):
+        """Users whose suspension hasn't run out yet, ending soonest first."""
+        return self.filter(suspended_until__gt=timezone.now()).order_by("suspended_until", "pk")
+
 
 class User(AbstractUser):
     class Role(models.TextChoices):
@@ -34,6 +38,10 @@ class User(AbstractUser):
         return self.suspended_until is not None and self.suspended_until > timezone.now()
 
     @property
+    def is_permanently_suspended(self):
+        return self.suspended_until == PERMANENT_SUSPENSION_UNTIL
+
+    @property
     def is_faculty_or_above(self):
         return self.role in (self.Role.FACULTY, self.Role.ADMIN)
 
@@ -42,8 +50,13 @@ class User(AbstractUser):
         return self.role == self.Role.ADMIN
 
     def can_be_reported_by(self, user):
-        """Logged-in users may report Students and Faculty other than themselves."""
-        return user.is_authenticated and user.pk != self.pk and not self.is_admin_role
+        """Logged-in, unsuspended users may report Students and Faculty other than themselves."""
+        return (
+            user.is_authenticated
+            and not user.is_suspended
+            and user.pk != self.pk
+            and not self.is_admin_role
+        )
 
     def suspend(self, admin, duration):
         """An Admin suspends this user for ``duration`` (a SuspensionDuration).
@@ -75,6 +88,13 @@ class User(AbstractUser):
         if not admin.is_admin_role:
             raise PermissionDenied("Only an admin can dismiss reports.")
         self._resolve_pending_reports(AccountReport.Status.DISMISSED)
+
+    def lift_suspension(self, admin):
+        """An Admin ends this user's suspension early (any pending reports stay queued)."""
+        if not admin.is_admin_role:
+            raise PermissionDenied("Only an admin can lift a suspension.")
+        self.suspended_until = None
+        self.save(update_fields=["suspended_until"])
 
     def _resolve_pending_reports(self, outcome):
         self.reports_received.filter(status=AccountReport.Status.PENDING).update(
@@ -171,6 +191,8 @@ class AccountReport(models.Model):
         reason = (reason or "").strip()
         if not reason:
             raise ValidationError("A reason is required to report an account.")
+        if reporter.is_suspended:
+            raise PermissionDenied("Suspended accounts can't report other accounts.")
         cls.check_target(reporter, reported)
         if cls.objects.filter(
             reporter=reporter, reported=reported, status=cls.Status.PENDING

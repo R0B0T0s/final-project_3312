@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Account suspended · Campus Lost &amp; Found{% endblock %}
+{% block content %}
+<div class="card card-body shadow-sm border-0" style="max-width:40rem">
+  <h4 class="mb-2">Your account is suspended</h4>
+  <p class="mb-2">
+    {% if user.is_permanently_suspended %}Your account is suspended permanently.{% else %}Your account is suspended until {{ user.suspended_until|date:"M j, Y, g:i a" }}.{% endif %}
+    While suspended you can't create or edit posts or report accounts.
+  </p>
+  <p class="small text-body-secondary mb-3">You can still browse, claim items, cancel your claims, finish hand-offs on your posts and delete your own posts.</p>
+  <div><a class="btn btn-outline-primary btn-sm" href="{% url 'items:my_posts' %}">Go to My posts</a></div>
+</div>
+{% endblock %}

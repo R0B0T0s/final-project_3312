@@ -11,4 +11,6 @@ urlpatterns = [
     path("reports/", views.report_queue, name="report_queue"),
     path("reports/<int:pk>/suspend/", views.suspend_user, name="suspend_user"),
     path("reports/<int:pk>/dismiss/", views.dismiss_reports, name="dismiss_reports"),
+    path("suspended/", views.suspended_users, name="suspended_users"),
+    path("suspended/<int:pk>/lift/", views.lift_suspension, name="lift_suspension"),
 ]

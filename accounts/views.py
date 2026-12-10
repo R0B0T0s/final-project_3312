@@ -2,11 +2,12 @@ from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
-from .decorators import admin_required
+from .decorators import admin_required, not_suspended_required
 from .forms import ReportForm, SignupForm, SuspendForm
 from .models import AccountReport, SuspensionDuration, User
 
@@ -44,7 +45,7 @@ def safe_next(request):
     return None
 
 
-@login_required
+@not_suspended_required
 def report_user(request, pk):
     reported = get_object_or_404(User, pk=pk)
     if not reported.can_be_reported_by(request.user):
@@ -114,3 +115,21 @@ def dismiss_reports(request, pk):
     reported = get_object_or_404(User, pk=pk)
     reported.dismiss_reports(request.user)
     return resolved_response(request, f"Reports about {reported.username} were dismissed.")
+
+
+@admin_required
+def suspended_users(request):
+    context = {"suspended_users": User.objects.currently_suspended()}
+    return render(request, "accounts/suspended_users.html", context)
+
+
+@require_POST
+@admin_required
+def lift_suspension(request, pk):
+    suspended = get_object_or_404(User, pk=pk)
+    suspended.lift_suspension(request.user)
+    if is_htmx(request):
+        # An empty body: htmx's outerHTML swap removes the row.
+        return HttpResponse("")
+    messages.success(request, f"{suspended.username}'s suspension was lifted.")
+    return redirect("accounts:suspended_users")

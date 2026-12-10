@@ -110,13 +110,19 @@ class Item(models.Model):
     EDITABLE_STATUSES = (Status.PENDING, Status.OPEN)
 
     def can_edit(self, user):
-        """Only the owner may edit, and only while the post is Pending or Open."""
-        return user.pk == self.owner_id and self.status in self.EDITABLE_STATUSES
+        """The owner may edit a Pending or Open post, unless they are suspended."""
+        return (
+            user.pk == self.owner_id
+            and self.status in self.EDITABLE_STATUSES
+            and not user.is_suspended
+        )
 
     def save_edit(self, editor):
         """Save the owner's changes; edited content always goes back to review (-> Pending)."""
         if not self.can_edit(editor):
-            raise TransitionNotAllowed("Only the owner can edit a Pending or Open post.")
+            raise TransitionNotAllowed(
+                "Only the owner can edit a Pending or Open post, and not while suspended."
+            )
         self.status = self.Status.PENDING
         self.save()
 

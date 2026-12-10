@@ -22,7 +22,7 @@
               <td>{% for tag in item.tags.all %}<span class="badge rounded-pill bg-light text-dark border fw-normal">{{ tag.name }}</span> {% endfor %}</td>
               <td>{% if item.status == 'CLAIMED' %}<span class="badge text-bg-warning" data-status="CLAIMED">Claimed, action needed</span>{% else %}{% include "items/_status_badge.html" %}{% endif %}</td>
               <td class="text-end text-nowrap">
-                {% if item.status == 'PENDING' or item.status == 'OPEN' %}<a class="btn btn-outline-primary btn-sm" href="{% url 'items:edit' item.pk %}">Edit</a>{% endif %}
+                {% if not user.is_suspended and item.status == 'PENDING' or not user.is_suspended and item.status == 'OPEN' %}<a class="btn btn-outline-primary btn-sm" href="{% url 'items:edit' item.pk %}">Edit</a>{% endif %}
                 {% include "items/_delete_form.html" %}
               </td>
             </tr>
