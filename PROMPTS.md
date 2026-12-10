@@ -28,6 +28,24 @@ Each entry has this shape:
     - **Deviations:** recommendations overridden, follow-up questions asked
     - **Sideways:** failures, wrong turns, and how they were caught
 
+## 2026-12-10 — Implemented Phase 2: faculty invite codes
+
+### Prompts
+1. `/implement @prd/lost-and-found.md @plans/lost-and-found.md Implement phase 2`
+2. Go ahead *(approved the three TDD behaviors: random default invite code, a valid code gives Faculty and marks the code used, an invalid or used code gives a form error and no account)*
+3. Pass it *(approved the random-code RED test)*
+4. Yes, go ahead *(move on to the valid-code cycle)*
+5. Pass it *(approved the valid-code RED test)*
+6. Yes, go ahead *(move on to the invalid/used-code cycle)*
+7. Pass it *(approved the invalid/used-code RED test)*
+8. Yes, go ahead *(finish the rest of the phase: InviteCode admin and the signup field)*
+9. Manual verification has passed
+
+### Summary
+- **Outcome:** Added the `accounts.InviteCode` model (a random `secrets.token_urlsafe` default code, `created_by`, `created_at`, `used_by`, `used_at`) and migration `0002_invitecode`. The InviteCode admin generates a code on Save, sets `created_by` to the current admin, keeps every field read-only, and lists code, creator and who used it and when, with a used/unused filter and search. `SignupForm` gained an optional `invite_code` field. Blank gives Student, a valid unused code gives Faculty and marks the code used inside a transaction, and an invalid or already-used code gives its own field error with no account created. 20 tests pass; three were built test-first, plus an admin smoke test.
+- **Deviations:** None. Recommendations were accepted as proposed.
+- **Sideways:** The first RED run of the random-code test failed with an IntegrityError (two empty codes hitting the unique constraint) rather than an assertion, so the test was reordered to assert on the first code before creating the second. The unapplied `0002` migration was regenerated after the default was added. `ruff format` also touched two unrelated `items` stub files, and those changes were reverted to keep the commit focused. A known limitation was flagged: two near-simultaneous signups with the same code could both pass validation. This was not guarded against, because of SQLite and the demo scope.
+
 ## 2026-12-10 — Implemented Phase 1: project skeleton, custom User, Student auth
 
 ### Prompts

@@ -1,3 +1,5 @@
+import secrets
+
 from django.contrib.auth.models import AbstractUser, UserManager
 from django.db import models
 from django.utils import timezone
@@ -28,3 +30,28 @@ class User(AbstractUser):
     @property
     def is_suspended(self):
         return self.suspended_until is not None and self.suspended_until > timezone.now()
+
+
+def generate_invite_code():
+    return secrets.token_urlsafe(9)
+
+
+class InviteCode(models.Model):
+    """One-time code that turns a signup into a Faculty account."""
+
+    code = models.CharField(max_length=32, unique=True, default=generate_invite_code)
+    created_by = models.ForeignKey(
+        User, on_delete=models.SET_NULL, null=True, blank=True, related_name="invite_codes_created"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    used_by = models.OneToOneField(
+        User, on_delete=models.SET_NULL, null=True, blank=True, related_name="invite_code_used"
+    )
+    used_at = models.DateTimeField(null=True, blank=True)
+
+    def __str__(self):
+        return self.code
+
+    @property
+    def is_used(self):
+        return self.used_by_id is not None or self.used_at is not None
