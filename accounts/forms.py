@@ -4,7 +4,7 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils import timezone
 
-from .models import InviteCode, User
+from .models import AccountReport, InviteCode, SuspensionDuration, User
 
 
 class SignupForm(UserCreationForm):
@@ -48,3 +48,15 @@ class SignupForm(UserCreationForm):
                 invite.used_at = timezone.now()
                 invite.save(update_fields=["used_by", "used_at"])
         return user
+
+
+class ReportForm(forms.Form):
+    reason = forms.CharField(
+        max_length=AccountReport._meta.get_field("reason").max_length,
+        widget=forms.Textarea(attrs={"rows": 4}),
+        help_text="Up to 500 characters. Only the admin will see this.",
+    )
+
+
+class SuspendForm(forms.Form):
+    duration = forms.ChoiceField(choices=SuspensionDuration.choices)

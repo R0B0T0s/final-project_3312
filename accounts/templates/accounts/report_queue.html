@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Account reports · Campus Lost &amp; Found{% endblock %}
+{% block content %}
+<div class="mb-3">
+  <h4 class="mb-0">Account reports</h4>
+  <p class="small text-body-secondary mb-0">One card per reported person, oldest report first. Suspending or dismissing closes every pending report about that person. A new suspension replaces any running one, counted from now.</p>
+</div>
+<div id="report-list" style="max-width:56rem">
+  {% for entry in entries %}
+    {% include "accounts/_report_card.html" %}
+  {% endfor %}
+  <div class="card card-body shadow-sm border-0 text-body-secondary report-empty">
+    No reports are waiting. 🎉
+  </div>
+</div>
+{% endblock %}

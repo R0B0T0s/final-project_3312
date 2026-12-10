@@ -65,6 +65,7 @@ TEMPLATES = [
                 "django.contrib.messages.context_processors.messages",
                 "items.context_processors.moderation",
                 "accounts.context_processors.notices",
+                "accounts.context_processors.report_queue",
             ],
         },
     },

@@ -69,6 +69,9 @@ def detail_context(request, item, claim_form=None):
         "can_claim": can_claim,
         "can_release_claim": item.can_release_claim(request.user),
         "can_mark_returned": item.can_mark_returned(request.user),
+        "can_report_owner": item.owner.can_be_reported_by(request.user),
+        "can_report_claimant": item.claimed_by is not None
+        and item.claimed_by.can_be_reported_by(request.user),
         "claim_form": claim_form or (ClaimForm() if can_claim else None),
     }
 

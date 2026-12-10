@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Report {{ reported.username }} · Campus Lost &amp; Found{% endblock %}
+{% block content %}
+<div class="card shadow-sm border-0" style="max-width:560px">
+  <div class="card-body">
+    <h4 class="mb-1">Report {{ reported.username }}</h4>
+    <p class="small text-body-secondary">Tell the admin what this person did. The admin may suspend the account or dismiss the report. {{ reported.username }} won't see who reported them.</p>
+    <form method="post" novalidate>
+      {% csrf_token %}
+      {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+      {% for error in form.non_field_errors %}
+        <div class="alert alert-danger py-2">{{ error }}</div>
+      {% endfor %}
+      {% with field=form.reason %}
+        <label class="form-label fw-semibold" for="{{ field.id_for_label }}">Reason</label>
+        <textarea name="{{ field.html_name }}" id="{{ field.id_for_label }}" rows="4" maxlength="{{ field.field.max_length }}" required
+                  class="form-control{% if field.errors %} is-invalid{% endif %}">{{ field.value|default_if_none:'' }}</textarea>
+        {% for error in field.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+        <div class="form-text">{{ field.help_text }}</div>
+      {% endwith %}
+      <div class="d-flex gap-2 mt-3">
+        <button type="submit" class="btn btn-danger">Send report</button>
+        <a class="btn btn-outline-secondary" href="{{ next|default:'/' }}">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

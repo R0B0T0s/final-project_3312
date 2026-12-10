@@ -1,7 +1,7 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 
-from .models import InviteCode, Notice, User
+from .models import AccountReport, InviteCode, Notice, User
 
 
 @admin.register(User)
@@ -33,4 +33,12 @@ class NoticeAdmin(admin.ModelAdmin):
     list_display = ("user", "message", "created", "read")
     list_filter = ("read",)
     search_fields = ("user__username", "message")
+    ordering = ("-created",)
+
+
+@admin.register(AccountReport)
+class AccountReportAdmin(admin.ModelAdmin):
+    list_display = ("reported", "reporter", "status", "created", "reviewed")
+    list_filter = ("status",)
+    search_fields = ("reported__username", "reporter__username", "reason")
     ordering = ("-created",)

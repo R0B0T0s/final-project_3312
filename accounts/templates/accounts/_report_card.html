@@ -1,0 +1,46 @@
+{% comment %}One card per reported person: Suspend or Dismiss decides all their pending reports.{% endcomment %}
+{% with reported=entry.user %}
+<div class="card shadow-sm border-0 mb-3 report-card" id="report-card-{{ reported.pk }}">
+  <div class="card-body">
+    <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+      <div>
+        <h5 class="d-inline align-middle">{{ reported.username }}</h5>
+        <span class="badge text-bg-light border align-middle">{{ reported.get_role_display }}</span>
+        {% if reported.is_suspended %}
+          <span class="badge text-bg-danger align-middle">Suspended until {{ reported.suspended_until|date:"M j, Y g:i a" }}</span>
+        {% endif %}
+        <div class="small text-body-secondary">{{ reported.email }}</div>
+      </div>
+      <span class="small text-body-secondary text-nowrap">{{ entry.reports|length }} pending report{{ entry.reports|length|pluralize }}</span>
+    </div>
+    <ul class="list-group list-group-flush mb-3">
+      {% for report in entry.reports %}
+        <li class="list-group-item px-0">
+          <div class="small text-body-secondary">Reported by <strong class="text-body">{{ report.reporter.username }}</strong> ({{ report.reporter.get_role_display }}) · {{ report.created|date:"M j, Y g:i a" }}</div>
+          <div style="white-space:pre-line">{{ report.reason }}</div>
+        </li>
+      {% endfor %}
+    </ul>
+    <div class="d-flex flex-wrap align-items-start gap-2">
+      <form method="post" action="{% url 'accounts:suspend_user' reported.pk %}"
+            hx-post="{% url 'accounts:suspend_user' reported.pk %}" hx-target="#report-card-{{ reported.pk }}" hx-swap="outerHTML">
+        {% csrf_token %}
+        <div class="input-group input-group-sm has-validation">
+          <select name="duration" class="form-select{% if suspend_error %} is-invalid{% endif %}" required
+                  aria-label="Suspension length for {{ reported.username }}">
+            <option value="">Suspend for…</option>
+            {% for value, label in durations %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+          </select>
+          <button type="submit" class="btn btn-danger">Suspend</button>
+          {% if suspend_error %}<div class="invalid-feedback">{{ suspend_error }}</div>{% endif %}
+        </div>
+      </form>
+      <form method="post" action="{% url 'accounts:dismiss_reports' reported.pk %}"
+            hx-post="{% url 'accounts:dismiss_reports' reported.pk %}" hx-target="#report-card-{{ reported.pk }}" hx-swap="outerHTML">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-outline-secondary btn-sm">Dismiss</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endwith %}

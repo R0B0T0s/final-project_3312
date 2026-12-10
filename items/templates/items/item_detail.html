@@ -22,7 +22,7 @@
           <dt class="col-sm-3">Tags</dt>
           <dd class="col-sm-9">{% include "items/_tags.html" %}</dd>
           <dt class="col-sm-3">Posted</dt>
-          <dd class="col-sm-9">{{ item.created|date:"M j, Y" }}</dd>
+          <dd class="col-sm-9">{{ item.created|date:"M j, Y" }}{% if can_report_owner %} by {{ item.owner.username }} · <a class="link-danger" href="{% url 'accounts:report_user' item.owner.pk %}?next={{ request.path|urlencode }}">Report this user</a>{% endif %}</dd>
         </dl>
         <p class="card-text" style="white-space:pre-line">{{ item.description }}</p>
         {% if contact_role == 'owner' %}
@@ -30,6 +30,7 @@
             <div class="fw-semibold mb-1">{% if item.type == 'LOST' %}Found by{% else %}Claimed by{% endif %} {{ item.claimed_by.username }}</div>
             Email: <a href="mailto:{{ item.claimed_by.email }}">{{ item.claimed_by.email }}</a><br>
             Claimed {{ item.claimed_at|date:"M j, Y, g:i a" }}
+            {% if can_report_claimant %}· <a class="link-danger" href="{% url 'accounts:report_user' item.claimed_by.pk %}?next={{ request.path|urlencode }}">Report {{ item.claimed_by.username }}</a>{% endif %}
             <div class="mt-2"><span class="fw-semibold">Their note:</span>
               <div style="white-space:pre-line">{{ item.claim_note }}</div></div>
           </div>

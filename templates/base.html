@@ -15,6 +15,7 @@
     .item-photo-none { display: flex; align-items: center; justify-content: center;
                        background: #e9ecef; color: #6c757d; font-size: .875rem; }
     #review-list:has(.review-card) .review-empty { display: none; }
+    #report-list:has(.report-card) .report-empty { display: none; }
   </style>
 </head>
 <body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
@@ -35,6 +36,9 @@
       <div class="text-uppercase text-white-50 small fw-semibold mt-4 mb-2" style="font-size:.7rem;letter-spacing:.05em">Moderation</div>
       <ul class="nav nav-pills flex-column gap-1 small">
         <li><a class="nav-link d-flex justify-content-between align-items-center {% if section == 'review_queue' %}active{% else %}text-white-50{% endif %}" href="{% url 'items:review_queue' %}">Review queue {% include "items/_pending_count.html" %}</a></li>
+        {% if user.is_admin_role %}
+          <li><a class="nav-link d-flex justify-content-between align-items-center {% if section == 'report_queue' %}active{% else %}text-white-50{% endif %}" href="{% url 'accounts:report_queue' %}">Account reports {% include "accounts/_report_count.html" %}</a></li>
+        {% endif %}
       </ul>
     {% endif %}
     {% endwith %}

@@ -28,6 +28,24 @@ Each entry has this shape:
     - **Deviations:** recommendations overridden, follow-up questions asked
     - **Sideways:** failures, wrong turns, and how they were caught
 
+## 2026-12-10 — Implemented Phase 12: account reports and the admin report queue
+
+### Prompts
+1. `/implement @prd/lost-and-found.md @plans/lost-and-found.md Implement phase 12`
+2. I approve *(approved the three TDD behaviors: `AccountReport.file` enforces the target rules; `User.suspend` sets `suspended_until` for each duration and resolves every pending report; `User.dismiss_reports` resolves only that user's pending reports)*
+3. I approve *(approved the filing RED test: self, Admin, duplicate pending and blank reason refused; a new report allowed once the old one is resolved)*
+4. I approve *(agreed the GREEN implements the behavior)*
+5. I approve *(approved the suspend RED tests, including that a new suspension replaces a running one, counted from now)*
+6. I approve *(agreed the GREEN implements the behavior)*
+7. I approve *(approved the dismiss RED tests: only pending reports about that user change, the suspension is untouched, non-Admins refused)*
+8. I approve *(agreed the GREEN implements the behavior; build the rest of the phase normally)*
+9. Manual verification passed
+
+### Summary
+- **Outcome:** Added the `AccountReport` model (reporter, reported, reason ≤ 500, status Pending/Suspended/Dismissed, created, reviewed) and its migration. `AccountReport.file` refuses blank reasons, self and Admin targets (`check_target`, shared with suspending), and a second pending report from the same reporter. `User.suspend(admin, duration)` handles 1 day, 7 days, 30 days and Permanent (stored as 9999-01-01 UTC). In one transaction it resolves every pending report about the user and sends a notice with the end date. `User.dismiss_reports(admin)` resolves only that user's pending reports and leaves any suspension alone. Users can report from the item detail page: the poster via "Report this user", the claimant from the owner's contact box, never yourself or an Admin. The report form returns to a same-site `next` page. The Admin-only queue (`accounts:report_queue`) shows one card per reported person with all their pending reports. HTMX Suspend (duration select) and Dismiss remove the card and refresh an out-of-band sidebar count; plain POSTs redirect with a message. Added an `admin_required` decorator, an "Account reports" sidebar link for the Admin only, and `AccountReport` in the admin site. 166 tests pass, ruff is clean.
+- **Deviations:** None. Every TDD behavior and RED test was approved as proposed. Claude flagged two choices that the user kept: a new suspension replaces the running one counted from now (so a shorter choice can shorten it), and the queue groups reports into one card per person instead of one card per report, because each decision resolves all of that person's reports. Blocking suspended users from reporting was left for Phase 13, as the plan says.
+- **Sideways:** The first filing RED test failed with an `AttributeError` (the stub returned `None`), and the first timed suspend tests failed with a `TypeError` comparing against `None`; both were fixed (stub saves without rules, explicit `is not None` assertion) before being presented. While wiring the detail page, Claude briefly added a template line that tried to call `can_be_reported_by` with an argument, which Django templates can't do; it was replaced with `can_report_owner` and `can_report_claimant` context flags before any tests ran.
+
 ## 2026-12-10 — Implemented Phase 11: cancel, release, mark Returned
 
 ### Prompts
