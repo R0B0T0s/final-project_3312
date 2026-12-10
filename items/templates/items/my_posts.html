@@ -10,7 +10,7 @@
     <div class="table-responsive">
       <table class="table table-hover align-middle mb-0">
         <thead class="table-light small">
-          <tr><th>Type</th><th>Title</th><th>Location</th><th>Date</th><th>Tags</th><th>Status</th></tr>
+          <tr><th>Type</th><th>Title</th><th>Location</th><th>Date</th><th>Tags</th><th>Status</th><th class="text-end">Actions</th></tr>
         </thead>
         <tbody>
           {% for item in items %}
@@ -21,13 +21,17 @@
               <td class="small text-nowrap">{{ item.date|date:"M j, Y" }}</td>
               <td>{% for tag in item.tags.all %}<span class="badge rounded-pill bg-light text-dark border fw-normal">{{ tag.name }}</span> {% endfor %}</td>
               <td>{% include "items/_status_badge.html" %}</td>
+              <td class="text-end text-nowrap">
+                {% if item.status == 'PENDING' or item.status == 'OPEN' %}<a class="btn btn-outline-primary btn-sm" href="{% url 'items:edit' item.pk %}">Edit</a>{% endif %}
+                {% include "items/_delete_form.html" %}
+              </td>
             </tr>
           {% endfor %}
         </tbody>
       </table>
     </div>
   </div>
-  <p class="small text-body-secondary mt-2">Posts marked <em>Pending review</em> become public once a faculty member approves them.</p>
+  <p class="small text-body-secondary mt-2">Posts marked <em>Pending review</em> become public once a faculty member approves them. Editing a public post sends it back for review.</p>
 {% else %}
   <div class="card card-body shadow-sm border-0 text-body-secondary">
     You haven't posted anything yet. <a href="{% url 'items:create' %}">Report a lost or found item</a>.

@@ -1,10 +1,19 @@
 {% extends "base.html" %}
-{% block title %}Report an item · Campus Lost &amp; Found{% endblock %}
+{% block title %}{% if item %}Edit post{% else %}Report an item{% endif %} · Campus Lost &amp; Found{% endblock %}
 {% block content %}
 <div class="card shadow-sm border-0" style="max-width:640px">
   <div class="card-body">
-    <h4 class="mb-1">Report an item</h4>
-    <p class="text-body-secondary small mb-3">New posts are reviewed by faculty before they appear publicly.</p>
+    {% if item %}
+      <h4 class="mb-1">Edit post</h4>
+      {% if item.status == 'OPEN' %}
+        <div class="alert alert-warning small py-2 mt-2">This post is public now. Saving changes sends it back to faculty review, and it will be hidden until it's approved again.</div>
+      {% else %}
+        <p class="text-body-secondary small mb-3">This post is still waiting for faculty review.</p>
+      {% endif %}
+    {% else %}
+      <h4 class="mb-1">Report an item</h4>
+      <p class="text-body-secondary small mb-3">New posts are reviewed by faculty before they appear publicly.</p>
+    {% endif %}
     <form method="post" enctype="multipart/form-data" novalidate>
       {% csrf_token %}
       {% for error in form.non_field_errors %}
@@ -55,6 +64,16 @@
         <input type="file" name="{{ form.photo.html_name }}" id="{{ form.photo.id_for_label }}" accept="image/*"
                class="form-control{% if form.photo.errors %} is-invalid{% endif %}">
         {% for error in form.photo.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+        {% if item.photo %}
+          <div class="d-flex align-items-center gap-2 mt-2">
+            <img src="{{ item.photo.url }}" alt="Current photo" class="rounded border" style="height:60px">
+            <div class="form-check mb-0">
+              <input class="form-check-input" type="checkbox" name="{{ form.photo.html_name }}-clear" id="{{ form.photo.id_for_label }}-clear">
+              <label class="form-check-label small" for="{{ form.photo.id_for_label }}-clear">Remove current photo</label>
+            </div>
+          </div>
+          <div class="form-text">Choosing a new file replaces the current photo.</div>
+        {% endif %}
       </div>
 
       <fieldset class="mb-3">
@@ -70,7 +89,8 @@
         <div class="form-text">{{ form.tags.help_text }}</div>
       </fieldset>
 
-      <button type="submit" class="btn btn-primary">Submit for review</button>
+      <button type="submit" class="btn btn-primary">{% if item %}Save changes{% else %}Submit for review{% endif %}</button>
+      {% if item %}<a class="btn btn-link" href="{% url 'items:detail' item.pk %}">Cancel</a>{% endif %}
     </form>
   </div>
 </div>

@@ -25,6 +25,14 @@
           <dd class="col-sm-9">{{ item.created|date:"M j, Y" }}</dd>
         </dl>
         <p class="card-text" style="white-space:pre-line">{{ item.description }}</p>
+        {% if can_edit or can_delete %}
+          <div class="d-flex gap-2 mt-3">
+            {% if can_edit %}<a class="btn btn-outline-primary btn-sm" href="{% url 'items:edit' item.pk %}">Edit</a>{% endif %}
+            {% if can_delete %}{% include "items/_delete_form.html" %}{% endif %}
+          </div>
+        {% elif item.owner_id == user.pk %}
+          <p class="small text-body-secondary mt-3 mb-0">This post is {{ item.get_status_display|lower }}, so it can no longer be edited.</p>
+        {% endif %}
       </div>
     </div>
   </div>

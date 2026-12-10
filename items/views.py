@@ -1,5 +1,6 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
@@ -20,7 +21,12 @@ def item_list(request):
 
 def item_detail(request, pk):
     item = get_object_or_404(Item.objects.visible_to(request.user), pk=pk)
-    return render(request, "items/item_detail.html", {"item": item})
+    context = {
+        "item": item,
+        "can_edit": item.can_edit(request.user),
+        "can_delete": item.can_delete(request.user),
+    }
+    return render(request, "items/item_detail.html", context)
 
 
 @login_required
@@ -35,6 +41,35 @@ def item_create(request):
         messages.success(request, "Your post was submitted and is waiting for faculty review.")
         return redirect("items:my_posts")
     return render(request, "items/item_form.html", {"form": form})
+
+
+@login_required
+def item_edit(request, pk):
+    item = get_object_or_404(Item, pk=pk)
+    if not item.can_edit(request.user):
+        raise PermissionDenied
+    # The form gets its own copy: a ModelForm writes valid fields onto its instance even when
+    # other fields fail, and the page should keep showing the saved photo and status.
+    form = ItemForm(request.POST or None, request.FILES or None, instance=Item.objects.get(pk=pk))
+    if request.method == "POST" and form.is_valid():
+        form.save(commit=False).save_edit(request.user)
+        form.save_m2m()
+        messages.success(request, "Your changes were saved and sent for faculty review.")
+        return redirect("items:my_posts")
+    return render(request, "items/item_form.html", {"form": form, "item": item})
+
+
+@require_POST
+@login_required
+def item_delete(request, pk):
+    item = get_object_or_404(Item, pk=pk)
+    if not item.can_delete(request.user):
+        raise PermissionDenied
+    item.delete()
+    messages.success(request, f"“{item.title}” was deleted.")
+    if item.owner_id == request.user.pk:
+        return redirect("items:my_posts")
+    return redirect("home")
 
 
 @login_required

@@ -28,6 +28,23 @@ Each entry has this shape:
     - **Deviations:** recommendations overridden, follow-up questions asked
     - **Sideways:** failures, wrong turns, and how they were caught
 
+## 2026-12-10 — Implemented Phase 7: edit and delete a post
+
+### Prompts
+1. `/implement @prd/lost-and-found.md @plans/lost-and-found.md Implement phase 7`
+2. yes, approved *(approved the three TDD behaviors: `Item.can_edit` rule, editing an Open post sends it back to Pending, delete allowed for owner or Admin only)*
+3. yes, approved *(approved the `can_edit` RED test)*
+4. Move on
+5. yes, approved *(approved the edit-endpoint Open → Pending RED test)*
+6. Move on
+7. yes, approved *(approved the delete-permission RED test)*
+8. Manual verification has passed
+
+### Summary
+- **Outcome:** Added `Item.can_edit` (owner only, Pending or Open only), `Item.save_edit` (saves and always returns the post to Pending), and `Item.can_delete` (owner or Admin, any status). New `items:edit` view reuses the post form in an edit mode (Open-post warning, current-photo preview, "Remove current photo" checkbox), and a POST-only `items:delete` view with a confirm dialog. The detail page and My posts show Edit/Delete only when allowed. Three TDD cycles plus regular tests for locked/third-party 403s, Pending staying Pending with tag changes, anonymous redirects to login, button visibility, delete requiring POST, and photo removal on delete; 88 tests pass, ruff clean.
+- **Deviations:** None. Claude noted that blocking suspended users from editing belongs to Phase 13 and left it out; the user didn't ask to pull it forward. Faculty are refused delete (only owner or Admin, per the PRD).
+- **Sideways:** The first draft of the edit view called `form.save_m2m()` without `save(commit=False)`; caught before running the tests and fixed. Also noticed that a ModelForm writes valid fields onto its instance even when the form fails, which would have made a failed edit preview an unsaved photo; the form now gets its own copy of the item.
+
 ## 2026-12-10 — Implemented Phase 6: reject with a reason, and notices
 
 ### Prompts

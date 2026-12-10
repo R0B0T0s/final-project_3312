@@ -106,6 +106,23 @@ class Item(models.Model):
         if old_photo_name and old_photo_name != self.photo.name:
             self.photo.storage.delete(old_photo_name)
 
+    EDITABLE_STATUSES = (Status.PENDING, Status.OPEN)
+
+    def can_edit(self, user):
+        """Only the owner may edit, and only while the post is Pending or Open."""
+        return user.pk == self.owner_id and self.status in self.EDITABLE_STATUSES
+
+    def save_edit(self, editor):
+        """Save the owner's changes; edited content always goes back to review (-> Pending)."""
+        if not self.can_edit(editor):
+            raise TransitionNotAllowed("Only the owner can edit a Pending or Open post.")
+        self.status = self.Status.PENDING
+        self.save()
+
+    def can_delete(self, user):
+        """The owner or an Admin may delete a post in any status."""
+        return user.is_authenticated and (user.pk == self.owner_id or user.is_admin_role)
+
     def approve(self, reviewer):
         """Faculty or Admin (not the owner) publish a Pending post: Pending -> Open."""
         self._check_reviewer(reviewer)
