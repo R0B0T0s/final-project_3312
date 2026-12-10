@@ -28,6 +28,24 @@ Each entry has this shape:
     - **Deviations:** recommendations overridden, follow-up questions asked
     - **Sideways:** failures, wrong turns, and how they were caught
 
+## 2026-12-10 — Implemented Phase 8: listing search and filters over HTMX
+
+### Prompts
+1. `/implement @prd/lost-and-found.md @plans/lost-and-found.md Ipmlement phase 8`
+2. I approve *(approved the three TDD behaviors: search and filters combine (including matching location labels), multi-tag match-any with each item once, status defaults to Active and never includes Pending)*
+3. Pass it *(approved the search/filters RED test, including unknown values being ignored)*
+4. Move on
+5. Pass it *(approved the tag-filter RED test, including an unknown tag name not cancelling the valid ones)*
+6. Move on
+7. Pass it *(approved the status RED test, including `status=PENDING` falling back to Active)*
+8. Yes, finish the rest of the phase
+9. Manual verification has passed
+
+### Summary
+- **Outcome:** New `items/listing.py` with `ListingFilterForm` (GET form for `q`, `type`, `tag` by name, `location`, `status`; invalid values are dropped field by field) and `filter_items`, the single queryset builder: free text over title, description, location details and the location's display label; type; tags match ANY with `.distinct()`; location; status from a `STATUS_FILTERS` map (Active default = Open + Claimed, Open, Claimed, Returned, All), none of which include Pending. The form also builds the chips, each with a query string that keeps every other filter. The listing page has the variant D toolbar (search, Lost/Found buttons, Category dropdown of tag checkboxes, location and status selects) as one GET form that HTMX submits on change and on search input after 300 ms, swapping `#results` and pushing the URL. The view returns `items/_results.html` only when htmx targets `#results`, otherwise the full page, and sets `Vary` on the htmx headers. Chip ✕ and "Clear all" links are plain links, boosted to swap the toolbar and results together. A filtered empty state offers "Clear all filters". 98 tests pass, ruff clean.
+- **Deviations:** None from the recommended answers. Design choices flagged at the RED steps and approved: unknown filter values are ignored rather than returning an error, tags go in the URL by name, and one unknown tag doesn't cancel the valid ones (Django's default field would reject the whole selection). Sort and pagination were left for Phase 9.
+- **Sideways:** Nothing broke. Two things were caught along the way. Chip links that only swapped `#results` would have left the toolbar showing removed filters, so chips refresh the whole `#listing` block and the view only returns the partial when htmx targets `#results`. htmx's history snapshots don't keep typed or ticked form values, so the back button now reloads from the server (`historyCacheSize: 0`, `refreshOnHistoryMiss`). A loose tag-checkbox test assertion was tightened before committing.
+
 ## 2026-12-10 — Implemented Phase 7: edit and delete a post
 
 ### Prompts

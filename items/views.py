@@ -2,11 +2,13 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.cache import patch_vary_headers
 from django.views.decorators.http import require_POST
 
 from accounts.decorators import faculty_required
 
 from .forms import ItemForm
+from .listing import ListingFilterForm, filter_items
 from .models import Item
 
 
@@ -15,8 +17,17 @@ def is_htmx(request):
 
 
 def item_list(request):
-    items = Item.objects.public().prefetch_related("tags")
-    return render(request, "items/item_list.html", {"items": items})
+    form = ListingFilterForm(request.GET)
+    items = filter_items(Item.objects.public(), form.filters()).prefetch_related("tags")
+    context = {"items": items, "form": form}
+    # The toolbar swaps only #results; any other request (chip links, history) gets the page.
+    if is_htmx(request) and request.headers.get("HX-Target") == "results":
+        response = render(request, "items/_results.html", context)
+    else:
+        response = render(request, "items/item_list.html", context)
+    # Same URL, different bodies: keep the browser cache from mixing them up.
+    patch_vary_headers(response, ["HX-Request", "HX-Target"])
+    return response
 
 
 def item_detail(request, pk):

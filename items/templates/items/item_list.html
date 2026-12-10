@@ -4,15 +4,51 @@
   <h4 class="mb-0">Browse items</h4>
   {% if user.is_authenticated %}<a class="btn btn-primary btn-sm" href="{% url 'items:create' %}">+ Report an item</a>{% endif %}
 </div>
-{% if items %}
-  <p class="small text-body-secondary mb-3">{{ items|length }} item{{ items|length|pluralize }}</p>
-  <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 row-cols-xxl-4 g-3">
-    {% for item in items %}{% include "items/_item_card.html" %}{% endfor %}
-  </div>
-{% else %}
-  <div class="text-center py-5 text-body-secondary">
-    <div class="fs-1">🤷</div>
-    <p class="mb-0">No items have been posted yet.</p>
-  </div>
-{% endif %}
+<div id="listing">
+  {# One GET form: HTMX swaps #results and pushes the URL; without JS it is an ordinary form. #}
+  <form id="filters" class="card card-body py-2 mb-3 shadow-sm" method="get" action="{% url 'home' %}" role="search"
+        hx-get="{% url 'home' %}" hx-target="#results" hx-push-url="true"
+        hx-trigger="change, submit, input changed delay:300ms from:#id_q">
+    <div class="d-flex flex-wrap gap-2 align-items-center">
+      <input id="id_q" class="form-control form-control-sm" style="width:240px" type="search" name="q"
+             value="{{ form.cleaned_data.q }}" placeholder="Search title, description, location" aria-label="Search">
+
+      <div class="btn-group btn-group-sm" role="group" aria-label="Lost or Found">
+        <input type="radio" class="btn-check" name="type" id="type-all" value="" {% if not form.cleaned_data.type %}checked{% endif %}>
+        <label class="btn btn-outline-secondary" for="type-all">All</label>
+        {% for value, label in form.fields.type.choices %}
+          <input type="radio" class="btn-check" name="type" id="type-{{ value }}" value="{{ value }}" {% if form.cleaned_data.type == value %}checked{% endif %}>
+          <label class="btn btn-outline-secondary" for="type-{{ value }}">{{ label }}</label>
+        {% endfor %}
+      </div>
+
+      <div class="dropdown">
+        <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">
+          Category{% if form.cleaned_data.tag %} <span class="badge text-bg-primary">{{ form.cleaned_data.tag|length }}</span>{% endif %}
+        </button>
+        <div class="dropdown-menu p-3 small" style="min-width:180px">
+          {% for checkbox in form.tag %}
+            <div class="form-check">{{ checkbox.tag }}<label class="form-check-label" for="{{ checkbox.id_for_label }}">{{ checkbox.choice_label }}</label></div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <select class="form-select form-select-sm w-auto" name="location" aria-label="Location">
+        <option value="">All locations</option>
+        {% for value, label in form.fields.location.choices %}
+          <option value="{{ value }}" {% if form.cleaned_data.location == value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+
+      <select class="form-select form-select-sm w-auto" name="status" aria-label="Status">
+        {% for value, label in form.fields.status.choices %}
+          <option value="{{ value }}" {% if form.current_status == value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+
+      <noscript><button type="submit" class="btn btn-sm btn-primary">Apply</button></noscript>
+    </div>
+  </form>
+  <div id="results">{% include "items/_results.html" %}</div>
+</div>
 {% endblock %}
