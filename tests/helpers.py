@@ -6,7 +6,7 @@ from itertools import count
 
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.utils import timezone
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFont
 
 from accounts.models import User
 
@@ -15,7 +15,15 @@ DEFAULT_PASSWORD = "test-pass-123!"
 _seq = count(1)
 
 
-def make_user(role=User.Role.STUDENT, *, suspended_for=None, username=None, email=None, **extra):
+def make_user(
+    role=User.Role.STUDENT,
+    *,
+    suspended_for=None,
+    username=None,
+    email=None,
+    password=DEFAULT_PASSWORD,
+    **extra,
+):
     """Create a user with the given role.
 
     ``suspended_for`` is a timedelta: positive means suspended until that far in the
@@ -26,11 +34,11 @@ def make_user(role=User.Role.STUDENT, *, suspended_for=None, username=None, emai
     email = email or f"{username}@example.edu"
     if role == User.Role.ADMIN:
         user = User.objects.create_superuser(
-            username=username, email=email, password=DEFAULT_PASSWORD, **extra
+            username=username, email=email, password=password, **extra
         )
     else:
         user = User.objects.create_user(
-            username=username, email=email, password=DEFAULT_PASSWORD, role=role, **extra
+            username=username, email=email, password=password, role=role, **extra
         )
     if suspended_for is not None:
         user.suspended_until = timezone.now() + suspended_for
@@ -61,10 +69,20 @@ def make_item(owner, *, status=None, tags=("Other",), **fields):
     return item
 
 
-def image_upload(fmt="PNG", *, size=None, name=None):
-    """A real image file in ``fmt``, padded with trailing bytes to ``size`` if given."""
+def image_upload(fmt="PNG", *, size=None, name=None, color="blue", dimensions=(10, 10), label=""):
+    """A real image file in ``fmt``, padded with trailing bytes to ``size`` if given.
+
+    ``color``, ``dimensions`` and an optional centred ``label`` make nicer demo photos.
+    """
     buffer = BytesIO()
-    Image.new("RGB", (10, 10), "blue").save(buffer, format=fmt)
+    image = Image.new("RGB", dimensions, color)
+    if label:
+        draw = ImageDraw.Draw(image)
+        font = ImageFont.load_default(size=max(12, dimensions[1] // 9))
+        draw.text(
+            (dimensions[0] / 2, dimensions[1] / 2), label, fill="white", font=font, anchor="mm"
+        )
+    image.save(buffer, format=fmt)
     content = buffer.getvalue()
     if size is not None:
         content += b"\0" * (size - len(content))

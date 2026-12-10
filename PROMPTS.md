@@ -28,6 +28,21 @@ Each entry has this shape:
     - **Deviations:** recommendations overridden, follow-up questions asked
     - **Sideways:** failures, wrong turns, and how they were caught
 
+## 2026-12-10 — Implemented Phase 14: demo seed command
+
+### Prompts
+1. `/implement @prd/lost-and-found.md @plans/lost-and-found.md Implement phase 14`
+2. I approve *(approved the two TDD behaviors: a fresh run creates every role, a suspended user and every item status; a second run neither crashes nor duplicates data)*
+3. I approve *(approved the RED test for creating every role and status)*
+4. Go ahead *(agreed the GREEN implements the behavior; move on to running it twice)*
+5. I approve *(approved the second test, whose RED was an IntegrityError crash rather than an assertion failure, and the plan to skip when demo data already exists)*
+6. Manual verification has passed
+
+### Summary
+- **Outcome:** Added `python manage.py seed_demo` (`items/management/commands/seed_demo.py`). It reuses `tests/helpers.py`, which gained a `password` option on `make_user` and colour, size and label options on `image_upload`. The command creates 8 demo users (Admin, 2 Faculty, 5 Students, one suspended), all with password `demo-pass-123!`. It also creates 21 items across both types, every location and every tag, 10 of them with generated photos. Statuses are reached through the real model methods (approve, claim, mark_returned, reject, suspend, AccountReport.file), so the notices and report outcomes are genuine. The command also adds a rejected spam post, a pending report for the admin queue, and used and unused invite codes. Everything runs in one transaction. If `demo_admin` already exists, a second run prints a message and does nothing. Two new tests, 181 passing, and the README documents the command.
+- **Deviations:** None. Claude offered a `--reset` flag as an alternative for the second run; the user kept the simpler skip-if-seeded behavior.
+- **Sideways:** The first draft of the test file had a leftover, unused fixture, which Claude removed before asking for approval. A `sed`/Python edit failed to insert the `# fmt: on` marker and was fixed by hand. The second test's RED was an `IntegrityError` rather than an assertion failure. Claude raised this as an exception to the TDD skill's rule instead of wrapping the call to fake an assertion. The skip check only looks at `demo_admin`, so a partly deleted demo set could still crash on a rerun. This was noted and accepted as a demo-only edge case.
+
 ## 2026-12-10 — Implemented Phase 13: suspension enforcement, expiry, lifting
 
 ### Prompts

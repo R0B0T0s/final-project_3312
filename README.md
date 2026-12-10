@@ -13,6 +13,16 @@ uv pip install -r requirements.txt    # or: .venv/Scripts/pip install -r require
 .venv/Scripts/python manage.py runserver
 ```
 
+## Demo data
+
+```bash
+.venv/Scripts/python manage.py seed_demo
+```
+
+Creates demo users of every role (`demo_admin`, `prof_rivera`, `prof_chen`, `jordan`, `maya`,
+`sam`, `priya`, and `casey`, who is suspended), all with the password `demo-pass-123!`, plus items
+in every status, claims, pending reports, invite codes and notices. Running it again does nothing.
+
 ## Tests and linting
 
 ```bash
