@@ -1,0 +1,90 @@
+# PROMPTS.md — AI Usage Log
+
+This file is the record of AI use on this codebase. At the end of every
+agent session, direct the agent to write the session log with this prompt:
+
+> Append a session log to PROMPTS.md at the repo root, under today's date,
+> newest entry at the top. Record every prompt I gave you this session, in
+> order, including any corrections. End the entry with a short summary:
+> the outcome, any places where I deviated from a recommended answer or
+> asked follow-up questions, and anything that went sideways.
+
+Two rules:
+
+- Entries are added only by that prompt, never unprompted.
+- New entries go at the top. Never rewrite or delete an old entry — the
+  log is part of your work, and an honest log of a session that went
+  sideways is worth more than a tidy one.
+
+Each entry has this shape:
+
+    ## YYYY-MM-DD — <one-line summary>
+
+    ### Prompts
+    1. ...
+
+    ### Summary
+    - **Outcome:** what was built and what was kept
+    - **Deviations:** recommendations overridden, follow-up questions asked
+    - **Sideways:** failures, wrong turns, and how they were caught
+
+## 2026-12-10 — Broke the PRD into a 14-phase implementation plan
+
+### Prompts
+1. `/prd-to-plan @prd/lost-and-found.md`
+2. All looks good *(approved the proposed 14-phase breakdown as-is)*
+3. Update prompts.md
+
+### Summary
+- **Outcome:** Wrote `plans/lost-and-found.md`. Its header records the architectural decisions: the `accounts` and `items` apps, namespaced URLs with integer item pks, the models and their relationships, the custom User created before the first migration, rules kept in model methods, and the three actions suspension blocks. The plan has 14 vertical-slice phases, each with acceptance criteria: skeleton and auth, invite codes, create post, date and photo validation, approve and public listing, reject and notices, edit and delete, search and filters, sort and pagination, claiming, cancel/release/returned, reports, suspension enforcement, and the demo seed command. No code written or committed yet.
+- **Deviations:** None. I asked whether the granularity was right, whether listing phases 8 and 9 should merge, and whether suspension enforcement should move earlier. The user kept the breakdown unchanged, so enforcement stays in Phase 13.
+- **Sideways:** Nothing went wrong.
+
+    ## 2026-12-09 — Grilled the project plan, built two prototypes, wrote the PRD
+
+### Prompts
+1. `/grill-me @project-idea.md`
+2. A *(Q1: custom User model with `role` + suspension flag)*
+3. B, suspended accounts should still be able to claim *(Q2: what suspended users can do)*
+4. A *(Q3: single `status` field, rejected = deleted)*
+5. A *(Q4: no CLOSED status)*
+6. A *(Q5: edit only while Pending/Open; claimed/returned locked)*
+7. B *(Q6: poster/Admin can release a claim back to Open)*
+8. `/prototype` *(no arguments)*
+9. A *(Q7: `claimed_by` / `claimed_at` fields on Item)*
+10. A *(Q8: no self-approval)*
+11. A, Change the Claim to I found for lost posts *(Q9: posters can't claim own post)*
+12. A *(Q10: claimant can cancel own claim)*
+13. A *(Q11: suspended posters can still release / mark Returned)*
+14. A *(Q12: `InviteCode` model generated in /admin)*
+15. B *(Q13: custom manager so `createsuperuser` sets role=ADMIN)*
+16. A *(Q14: suspension leaves existing posts alone)*
+17. C *(Q15: timed suspensions)*
+18. A *(Q16: fixed duration menu incl. Permanent)*
+19. B *(Q17: in-app "Lift suspension" button)*
+20. A *(Q18: can report anyone except self and Admins)*
+21. A *(Q19: one pending report per reporter/target; one decision resolves all)*
+22. A *(Q20: fixed location choices + optional details)*
+23. A *(Q21: no future dates, max 365 days back)*
+24. A *(Q22: fixed seeded tags, at least one required)*
+25. A *(Q23: photos ≤ 5 MB, image types only, old files cleaned up)*
+26. A *(Q24: listing defaults to Active = Open + Claimed)*
+27. `/prototype` *(asked which decision: chose "Listing page look (UI)"; asked CSS stack: chose Bootstrap 5)*
+28. I like A's photocards, but I also like B's search bar and sidebar.
+29. I confirm style D
+30. A *(Q25: one GET form + one view + `hx-push-url`)*
+31. A *(Q26: tag filter matches ANY tag, with `.distinct()`)*
+32. C *(Q27: claim note + emails visible to poster and claimant only)*
+33. A *(Q28: username login, unique required email)*
+34. A *(Q29: rejection deletes post + `Notice` with required reason)*
+35. A *(Q30: HTMX inline review queue; report queue uses same pattern)*
+36. A *(Q31: pytest fixtures + `conftest.py` helpers, `seed_demo` command)*
+37. A *(Q32: two apps, `accounts` and `items`)*
+38. `/to-prd`
+39. Update prompts.md
+
+### Summary
+- **Outcome:** Worked through 32 design questions about `project-idea.md`, one at a time. Built two throwaway prototypes: `prototypes/item-lifecycle.html` (a clickable state model for the item and claim rules, updated after each grey-area decision) and `prototypes/listing-page.html` (Bootstrap 5 listing-page variants A–C, plus combined variant D, which was chosen as the project's visual style). Wrote `prd/lost-and-found.md` with 77 user stories and all implementation decisions. No Django code yet, and nothing committed.
+- **Deviations:** Overrode recommendations on Q2 (kept "read-only" suspension but allowed claiming), Q15 (chose timed suspensions instead of unsuspend via /admin), Q17 (chose an in-app Lift suspension button instead of /admin), and Q27 (chose claim note + emails instead of emails only). Q9 added a request to label the claim button "I found this" on Lost posts. On the listing page, combined A's photo cards with B's sidebar and toolbar (new variant D) instead of picking a single variant. The lifecycle prototype surfaced four rules the plan didn't cover (self-approval, self-claim, claimant cancel, suspended poster hand-off); each became its own question (Q8–Q11).
+- **Sideways:** The first `/prototype` was called with no arguments. Claude picked the logic branch from context instead of asking which decision it should answer, as the skill says to; the second time it asked. After "I confirm style D," Question 25 was still unanswered and had to be asked again. Prototypes were checked only by a JavaScript syntax check and scripted logic runs, not opened in a browser by Claude, so the visual check was left to the user.
+

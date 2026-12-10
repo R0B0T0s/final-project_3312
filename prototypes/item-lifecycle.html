@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PROTOTYPE – Lost &amp; Found item lifecycle</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root {
+    --accent: #2f6f6a;
+    --accent-soft: #e4f0ee;
+    --ink: #1d2327;
+    --muted: #66707a;
+    --line: #dde2e6;
+    --bad: #a33a2b;
+    --bad-soft: #fbeae7;
+    --warn: #8a5a00;
+    --warn-soft: #fdf3dc;
+    --bg: #f7f8f9;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); }
+  main { max-width: 1180px; margin: 0 auto; padding: 32px 24px 64px; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 12px; }
+  .tag { display: inline-block; font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--accent); background: var(--accent-soft); padding: 2px 8px; border-radius: 99px; margin-bottom: 8px; }
+  .intro { color: var(--muted); max-width: 820px; margin: 0 0 24px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
+  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; margin-bottom: 20px; }
+  dl { display: grid; grid-template-columns: 150px 1fr; gap: 6px 12px; margin: 0; }
+  dt { color: var(--muted); }
+  dd { margin: 0; font-weight: 500; }
+  .changed { background: #fff6c4; border-radius: 4px; padding: 0 4px; margin-left: -4px; }
+  .status { display: inline-block; font-weight: 700; font-size: 12px; letter-spacing: .05em; padding: 2px 10px; border-radius: 99px; background: var(--accent-soft); color: var(--accent); }
+  .status.none { background: #eee; color: var(--muted); }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 6px 4px; border-bottom: 1px solid var(--line); }
+  th { font-size: 12px; color: var(--muted); font-weight: 600; }
+  .result { border-radius: 8px; padding: 10px 14px; margin-bottom: 20px; font-weight: 500; }
+  .result.ok { background: var(--accent-soft); color: var(--accent); }
+  .result.bad { background: var(--bad-soft); color: var(--bad); }
+  .result.idle { background: #fff; border: 1px dashed var(--line); color: var(--muted); }
+  .warn { display: block; margin-top: 6px; background: var(--warn-soft); color: var(--warn); padding: 6px 10px; border-radius: 6px; font-weight: 500; }
+  button { font: inherit; border: 1px solid var(--line); background: #fff; color: var(--ink); padding: 7px 12px; border-radius: 7px; cursor: pointer; }
+  button:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+  button:disabled { opacity: .45; cursor: default; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.primary:hover:not(:disabled) { color: #fff; filter: brightness(1.08); }
+  .actors { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+  .actors button.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .row { display: flex; gap: 8px; align-items: center; margin-top: 10px; flex-wrap: wrap; }
+  select { font: inherit; padding: 6px 8px; border-radius: 7px; border: 1px solid var(--line); }
+  .tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 14px; }
+  .tabs button { border: none; border-bottom: 2px solid transparent; border-radius: 0; padding: 8px 10px; color: var(--muted); }
+  .tabs button.on { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+  .steps { list-style: none; padding: 0; margin: 12px 0 0; }
+  .steps li { margin-bottom: 8px; }
+  .steps .msg { font-size: 13px; margin: 4px 0 0 28px; }
+  .steps .msg.ok { color: var(--accent); }
+  .steps .msg.bad { color: var(--bad); }
+  .num { display: inline-block; width: 22px; color: var(--muted); }
+  .log { font-size: 13px; color: var(--muted); max-height: 220px; overflow: auto; margin: 0; padding-left: 18px; }
+  .log li.bad { color: var(--bad); }
+  .rules { font-size: 13px; color: var(--muted); margin: 0; padding-left: 18px; }
+  .rules li.open { color: var(--warn); }
+  .small { font-size: 13px; color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <span class="tag">Throwaway prototype</span>
+  <h1>Lost &amp; Found: does the item lifecycle hold up?</h1>
+  <p class="intro">
+    This demo follows <strong>one post</strong> through its life (Pending → Open → Claimed → Returned) as
+    different people act on it. You'll see what each action is allowed to do, what gets blocked and why,
+    and who can see the post. Use the walkthroughs for the tricky cases, or pick a person under
+    <em>Free play</em> and try anything. Yellow notes highlight deliberate exceptions.
+  </p>
+
+  <div class="grid">
+    <!-- LEFT: state -->
+    <div>
+      <div id="result" class="result idle">Nothing has happened yet. Pick a walkthrough or start clicking.</div>
+
+      <div class="card">
+        <h2>The post</h2>
+        <div id="item"></div>
+      </div>
+
+      <div class="card">
+        <h2>Who can see it</h2>
+        <div id="visibility"></div>
+      </div>
+
+      <div class="card">
+        <h2>People</h2>
+        <div id="users"></div>
+      </div>
+
+      <div class="card">
+        <h2>Account reports (Admin's queue)</h2>
+        <div id="reports"></div>
+      </div>
+
+      <div class="card">
+        <h2>History</h2>
+        <ol id="log" class="log"></ol>
+      </div>
+    </div>
+
+    <!-- RIGHT: controls -->
+    <div>
+      <div class="card">
+        <h2>Guided walkthroughs</h2>
+        <div id="tabs" class="tabs"></div>
+        <div id="scenario"></div>
+      </div>
+
+      <div class="card">
+        <h2>Free play</h2>
+        <div class="small" style="margin-bottom:6px">Acting as:</div>
+        <div id="actors" class="actors"></div>
+        <div class="actions" id="actions"></div>
+        <div class="row">
+          <span class="small">Report account:</span>
+          <select id="reportTarget"></select>
+          <button id="reportBtn">Report</button>
+        </div>
+        <div class="row">
+          <button id="resetBtn">Start over</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Rules this demo follows</h2>
+        <ul class="rules">
+          <li>A new post starts <b>Pending</b>. Only Faculty or Admin can approve (→ Open) or reject (→ deleted).</li>
+          <li>The public listing shows everything except Pending posts.</li>
+          <li>Only the poster can edit, and only while the post is Pending or Open. Editing an Open post sends it back to Pending.</li>
+          <li>Claimed and Returned posts are locked from editing.</li>
+          <li>Any logged-in user can claim an Open post, <b>including suspended users</b>.</li>
+          <li>The poster or an Admin can release a claim (Claimed → Open) or mark the item Returned.</li>
+          <li>The poster or an Admin can delete the post at any time.</li>
+          <li>Suspended users can't post, edit, or report.</li>
+          <li>Nobody can approve or reject their own post. A different Faculty or Admin must review it.</li>
+          <li>Posters can't claim their own post. (On Lost posts the button says "I found this".)</li>
+          <li>The claimant can cancel their own claim (Claimed → Open), even when suspended.</li>
+          <li>Suspended posters can still release claims, mark Returned, and delete. Suspension only blocks creating content.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+/* ============================================================
+   PURE LOGIC MODULE: no DOM in here.
+   dispatch(state, actorId, action) -> { state, ok, message, warning }
+   ============================================================ */
+const Lifecycle = (() => {
+  const STATUS_LABEL = { PENDING: 'Pending', OPEN: 'Open', CLAIMED: 'Claimed', RETURNED: 'Returned' };
+
+  function initialState() {
+    return {
+      users: {
+        maya:   { name: 'Maya',      role: 'Student', suspended: false },
+        jordan: { name: 'Jordan',    role: 'Student', suspended: false },
+        lee:    { name: 'Dr. Lee',   role: 'Faculty', suspended: false },
+        sam:    { name: 'Admin Sam', role: 'Admin',   suspended: false },
+      },
+      item: null,          // the single post this demo follows
+      reports: [],
+      nextReportId: 1,
+      clock: 0,            // counts successful events
+      log: [],
+    };
+  }
+
+  const isStaff = u => u && (u.role === 'Faculty' || u.role === 'Admin');
+  const isAdmin = u => u && u.role === 'Admin';
+  const name = (s, id) => id === 'visitor' ? 'A visitor (not logged in)' : s.users[id].name;
+
+  function fail(state, actor, message) {
+    const s = structuredClone(state);
+    s.log.push({ ok: false, text: `${name(s, actor)}: blocked. ${message}` });
+    return { state: s, ok: false, message };
+  }
+
+  function succeed(s, actor, message, warning) {
+    s.clock += 1;
+    s.log.push({ ok: true, text: `${name(s, actor)}: ${message}` });
+    return { state: s, ok: true, message, warning };
+  }
+
+  function dispatch(state, actor, action) {
+    const u = state.users[actor];           // undefined for the anonymous visitor
+    const item = state.item;
+    const s = structuredClone(state);
+    const needLogin = () => fail(state, actor, 'You must log in to do this.');
+    const noItem = () => fail(state, actor, "There's no post right now. Create one first.");
+
+    switch (action.type) {
+
+      case 'create': {
+        if (!u) return needLogin();
+        if (u.suspended) return fail(state, actor, "Suspended accounts can't create posts.");
+        if (item) return fail(state, actor, 'This demo follows a single post. Delete or reject the current one first.');
+        s.item = { title: 'Found: black wallet near the Library', owner: actor,
+                   status: 'PENDING', claimedBy: null, claimedAt: null, edits: 0 };
+        return succeed(s, actor, 'created a post. It is Pending and waiting for faculty review.');
+      }
+
+      case 'approve': {
+        if (!u) return needLogin();
+        if (!isStaff(u)) return fail(state, actor, 'Only Faculty or Admin can approve posts.');
+        if (!item) return noItem();
+        if (item.owner === actor) return fail(state, actor, "You can't approve your own post. A different Faculty or Admin must review it.");
+        if (item.status !== 'PENDING')
+          return fail(state, actor, `Only Pending posts can be approved. This one is ${STATUS_LABEL[item.status]}.`);
+        s.item.status = 'OPEN';
+        return succeed(s, actor, 'approved the post. It is now Open and on the public listing.');
+      }
+
+      case 'reject': {
+        if (!u) return needLogin();
+        if (!isStaff(u)) return fail(state, actor, 'Only Faculty or Admin can reject posts.');
+        if (!item) return noItem();
+        if (item.owner === actor) return fail(state, actor, "You can't reject your own post. A different Faculty or Admin must review it.");
+        if (item.status !== 'PENDING')
+          return fail(state, actor, `Only Pending posts can be rejected. This one is ${STATUS_LABEL[item.status]}.`);
+        s.item = null;
+        return succeed(s, actor, 'rejected the post. It has been deleted.');
+      }
+
+      case 'edit': {
+        if (!u) return needLogin();
+        if (!item) return noItem();
+        if (item.owner !== actor) return fail(state, actor, 'Only the person who made the post can edit it.');
+        if (u.suspended) return fail(state, actor, "Suspended accounts can't edit posts.");
+        if (item.status === 'CLAIMED' || item.status === 'RETURNED')
+          return fail(state, actor, `${STATUS_LABEL[item.status]} posts are locked and can't be edited.`);
+        s.item.edits += 1;
+        s.item.title = 'Found: black leather wallet near the Library' + (s.item.edits > 1 ? ` (edit ${s.item.edits})` : '');
+        if (item.status === 'OPEN') {
+          s.item.status = 'PENDING';
+          return succeed(s, actor, 'edited the post. It went back to Pending and is hidden from the public until re-approved.');
+        }
+        return succeed(s, actor, 'edited the post. It was already Pending, so it stays in the review queue.');
+      }
+
+      case 'delete': {
+        if (!u) return needLogin();
+        if (!item) return noItem();
+        if (item.owner !== actor && !isAdmin(u))
+          return fail(state, actor, 'Only the person who made the post, or an Admin, can delete it.');
+        s.item = null;
+        return succeed(s, actor, 'deleted the post.');
+      }
+
+      case 'claim': {
+        if (!u) return needLogin();
+        if (!item) return noItem();
+        if (item.owner === actor) return fail(state, actor, "You can't claim your own post.");
+        if (item.status === 'PENDING') return fail(state, actor, "This post isn't public yet, so it can't be claimed.");
+        if (item.status !== 'OPEN')
+          return fail(state, actor, `Only Open posts can be claimed. This one is ${STATUS_LABEL[item.status]}.`);
+        s.item.status = 'CLAIMED';
+        s.item.claimedBy = actor;
+        s.item.claimedAt = s.clock + 1;
+        let warn;
+        if (u.suspended) warn = 'Allowed on purpose: suspended users can still claim.';
+        return succeed(s, actor, `claimed the post. The poster (${s.users[item.owner].name}) is notified by the status change.`, warn);
+      }
+
+      case 'release': {
+        if (!u) return needLogin();
+        if (!item) return noItem();
+        if (item.owner !== actor && item.claimedBy !== actor && !isAdmin(u))
+          return fail(state, actor, 'Only the poster, the claimant, or an Admin can release a claim.');
+        if (item.status !== 'CLAIMED') return fail(state, actor, 'There is no claim to release.');
+        s.item.status = 'OPEN';
+        s.item.claimedBy = null;
+        s.item.claimedAt = null;
+        return succeed(s, actor, (item.claimedBy === actor ? 'cancelled their claim.' : 'released the claim.') + ' The post is Open again and anyone can claim it.');
+      }
+
+      case 'returned': {
+        if (!u) return needLogin();
+        if (!item) return noItem();
+        if (item.owner !== actor && !isAdmin(u))
+          return fail(state, actor, 'Only the poster or an Admin can mark an item Returned.');
+        if (item.status !== 'CLAIMED')
+          return fail(state, actor, `Only Claimed posts can be marked Returned. This one is ${STATUS_LABEL[item.status]}.`);
+        s.item.status = 'RETURNED';
+        return succeed(s, actor, 'marked the item Returned. The post is finished.');
+      }
+
+      case 'report': {
+        if (!u) return needLogin();
+        if (u.suspended) return fail(state, actor, "Suspended accounts can't report other accounts.");
+        if (action.target === actor) return fail(state, actor, "You can't report yourself.");
+        s.reports.push({ id: s.nextReportId++, reporter: actor, target: action.target, outcome: 'Waiting for Admin' });
+        return succeed(s, actor, `reported ${s.users[action.target].name}. The report is in the Admin's queue.`);
+      }
+
+      case 'resolve': {
+        if (!u) return needLogin();
+        if (!isAdmin(u)) return fail(state, actor, 'Only an Admin can review account reports.');
+        const r = s.reports.find(r => r.id === action.id);
+        if (!r) return fail(state, actor, 'That report does not exist.');
+        if (r.outcome !== 'Waiting for Admin') return fail(state, actor, 'That report was already reviewed.');
+        if (action.decision === 'suspend') {
+          r.outcome = 'Suspended';
+          s.users[r.target].suspended = true;
+          return succeed(s, actor, `suspended ${s.users[r.target].name}.`);
+        }
+        r.outcome = 'Dismissed';
+        return succeed(s, actor, `dismissed the report against ${s.users[r.target].name}.`);
+      }
+    }
+    return fail(state, actor, 'Unknown action.');
+  }
+
+  return { initialState, dispatch, STATUS_LABEL };
+})();
+
+/* ============================================================
+   PAGE SHELL: renders state and wires buttons to dispatch().
+   ============================================================ */
+const ACTORS = [
+  { id: 'maya', label: 'Maya (Student)' },
+  { id: 'jordan', label: 'Jordan (Student)' },
+  { id: 'lee', label: 'Dr. Lee (Faculty)' },
+  { id: 'sam', label: 'Admin Sam' },
+  { id: 'visitor', label: 'Visitor (logged out)' },
+];
+const ACTIONS = [
+  { type: 'create',   label: 'Create post' },
+  { type: 'approve',  label: 'Approve' },
+  { type: 'reject',   label: 'Reject' },
+  { type: 'edit',     label: 'Edit post' },
+  { type: 'claim',    label: 'Claim item' },
+  { type: 'release',  label: 'Release / cancel claim' },
+  { type: 'returned', label: 'Mark Returned' },
+  { type: 'delete',   label: 'Delete post' },
+];
+
+const S = (actor, type, label, extra = {}) => ({ actor, action: { type, ...extra }, label });
+const SCENARIOS = [
+  { title: 'Happy path',
+    text: 'The normal story: Maya finds a wallet, Dr. Lee approves her post, Jordan claims it, and Maya hands it over. Watch the status move Pending → Open → Claimed → Returned and the public visibility change.',
+    steps: [
+      S('maya', 'create', 'Maya posts "Found: black wallet"'),
+      S('visitor', 'claim', 'A visitor tries to claim it before approval'),
+      S('lee', 'approve', 'Dr. Lee approves it'),
+      S('visitor', 'claim', 'A logged-out visitor tries to claim it'),
+      S('jordan', 'claim', 'Jordan claims it'),
+      S('maya', 'returned', 'Maya marks it Returned'),
+      S('maya', 'edit', 'Maya tries to edit the finished post'),
+    ] },
+  { title: 'Edit → back to review',
+    text: 'Maya edits a post that is already public. It should vanish from the public listing until faculty approve it again. Editing again while it is Pending should not cause any extra change.',
+    steps: [
+      S('maya', 'create', 'Maya posts'),
+      S('lee', 'approve', 'Dr. Lee approves'),
+      S('maya', 'edit', 'Maya edits the Open post'),
+      S('jordan', 'claim', 'Jordan tries to claim while it is back in review'),
+      S('maya', 'edit', 'Maya edits again while Pending'),
+      S('lee', 'approve', 'Dr. Lee re-approves'),
+      S('jordan', 'claim', 'Jordan claims'),
+    ] },
+  { title: 'Claimed = locked',
+    text: "Once Jordan claims the item, Maya can't change what he claimed. If the claim is wrong, Maya releases it, and only then can she edit (which sends it back to review).",
+    steps: [
+      S('maya', 'create', 'Maya posts'),
+      S('lee', 'approve', 'Dr. Lee approves'),
+      S('jordan', 'claim', 'Jordan claims'),
+      S('maya', 'edit', 'Maya tries to edit the claimed post'),
+      S('lee', 'claim', 'Dr. Lee tries to claim it too'),
+      S('maya', 'release', 'Maya releases the claim'),
+      S('maya', 'edit', 'Maya edits now that it is Open'),
+    ] },
+  { title: 'Bad claim, rescued',
+    text: "Jordan claims the item but never shows up. Maya is busy, so Admin Sam releases the claim instead. Dr. Lee then claims it properly. Faculty can claim like anyone else, but only Admins can step in on someone else's post.",
+    steps: [
+      S('maya', 'create', 'Maya posts'),
+      S('lee', 'approve', 'Dr. Lee approves'),
+      S('jordan', 'claim', 'Jordan claims (and disappears)'),
+      S('lee', 'release', 'Dr. Lee (Faculty) tries to release the claim'),
+      S('sam', 'release', 'Admin Sam releases the claim'),
+      S('lee', 'claim', 'Dr. Lee claims it'),
+      S('sam', 'returned', 'Admin Sam marks it Returned'),
+    ] },
+  { title: 'Suspended user',
+    text: 'Maya reports Jordan and Admin Sam suspends him. Jordan should be blocked from posting and reporting, but he can still claim items. That was a deliberate decision.',
+    steps: [
+      S('maya', 'create', 'Maya posts'),
+      S('lee', 'approve', 'Dr. Lee approves'),
+      S('maya', 'report', 'Maya reports Jordan', { target: 'jordan' }),
+      S('lee', 'resolve', 'Dr. Lee (Faculty) tries to act on the report', { id: 1, decision: 'suspend' }),
+      S('sam', 'resolve', 'Admin Sam suspends Jordan', { id: 1, decision: 'suspend' }),
+      S('jordan', 'report', 'Jordan tries to report Maya back', { target: 'maya' }),
+      S('jordan', 'claim', 'Jordan claims the wallet'),
+      S('maya', 'delete', 'Maya deletes her post'),
+      S('jordan', 'create', 'Jordan tries to create a post'),
+    ] },
+  { title: 'Suspended poster',
+    text: "This time the poster gets suspended while their item is claimed. Suspension blocks editing, but Maya can still finish the hand-off (release or mark Returned), so Jordan isn't left waiting on an unrelated suspension.",
+    steps: [
+      S('maya', 'create', 'Maya posts'),
+      S('lee', 'approve', 'Dr. Lee approves'),
+      S('jordan', 'claim', 'Jordan claims'),
+      S('jordan', 'report', 'Jordan reports Maya', { target: 'maya' }),
+      S('sam', 'resolve', 'Admin Sam suspends Maya', { id: 1, decision: 'suspend' }),
+      S('maya', 'release', 'Suspended Maya releases the claim'),
+      S('maya', 'edit', 'Suspended Maya tries to edit'),
+      S('jordan', 'claim', 'Jordan claims again'),
+      S('maya', 'returned', 'Suspended Maya marks it Returned'),
+    ] },
+  { title: 'Grey areas',
+    text: "Edge cases that the original plan didn't cover, now decided: no self-approval, no claiming your own post, and claimants can cancel.",
+    steps: [
+      S('lee', 'create', 'Dr. Lee posts their own item'),
+      S('lee', 'approve', 'Dr. Lee approves their own post'),
+      S('sam', 'approve', 'Admin Sam approves it instead'),
+      S('lee', 'claim', 'Dr. Lee tries to claim their own post'),
+      S('jordan', 'claim', 'Jordan claims it'),
+      S('jordan', 'release', 'Jordan changes his mind and cancels his claim'),
+    ] },
+];
+
+let state = Lifecycle.initialState();
+let prevState = state;
+let lastResult = null;
+let actor = 'maya';
+let tab = null;        // index of active scenario
+let stepIdx = 0;
+let stepResults = [];
+
+function run(actorId, action) {
+  prevState = state;
+  const r = Lifecycle.dispatch(state, actorId, action);
+  state = r.state;
+  lastResult = r;
+  return r;
+}
+
+const esc = t => String(t).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+const uname = (s, id) => id ? s.users[id].name : '—';
+
+function field(label, val, prevVal, html) {
+  const changed = prevVal !== undefined && prevVal !== val;
+  return `<dt>${label}</dt><dd><span class="${changed ? 'changed' : ''}">${html ?? esc(val)}</span></dd>`;
+}
+
+function render() {
+  // result banner
+  const res = document.getElementById('result');
+  if (!lastResult) { res.className = 'result idle'; res.textContent = 'Nothing has happened yet. Pick a walkthrough or start clicking.'; }
+  else {
+    res.className = 'result ' + (lastResult.ok ? 'ok' : 'bad');
+    const last = state.log[state.log.length - 1];
+    res.innerHTML = (lastResult.ok ? '✓ ' : '✗ ') + esc(last.text) +
+      (lastResult.warning ? `<span class="warn">⚠ ${esc(lastResult.warning)}</span>` : '');
+  }
+
+  // item
+  const it = state.item, pit = prevState.item;
+  const itemEl = document.getElementById('item');
+  if (!it) {
+    itemEl.innerHTML = `<span class="status none">${pit ? 'DELETED' : 'NO POST'}</span>
+      <p class="small">${pit ? 'The post is gone from the database.' : 'Nobody has posted anything yet.'}</p>`;
+  } else {
+    const p = pit || {};
+    itemEl.innerHTML = '<dl>' +
+      field('Status', it.status, p.status, `<span class="status">${Lifecycle.STATUS_LABEL[it.status].toUpperCase()}</span>`) +
+      field('Title', it.title, p.title) +
+      field('Posted by', uname(state, it.owner), p.owner && uname(prevState, p.owner)) +
+      field('Claimed by', uname(state, it.claimedBy), pit ? uname(prevState, p.claimedBy) : undefined) +
+      field('Claimed at', it.claimedAt ? `event #${it.claimedAt}` : '—', pit ? (p.claimedAt ? `event #${p.claimedAt}` : '—') : undefined) +
+      field('Times edited', it.edits, p.edits) +
+      '</dl>';
+  }
+
+  // visibility
+  const vis = document.getElementById('visibility');
+  if (!it) vis.innerHTML = '<p class="small">Nothing to see.</p>';
+  else {
+    const pub = it.status !== 'PENDING';
+    const pPub = pit ? pit.status !== 'PENDING' : undefined;
+    vis.innerHTML = '<dl>' +
+      field('Public listing', pub ? 'Shown' : 'Hidden', pPub === undefined ? undefined : (pPub ? 'Shown' : 'Hidden')) +
+      field('Faculty queue', pub ? 'Not in queue' : 'Waiting for review', pPub === undefined ? undefined : (pPub ? 'Not in queue' : 'Waiting for review')) +
+      field('Can be claimed?', it.status === 'OPEN' ? 'Yes' : 'No', pit ? (pit.status === 'OPEN' ? 'Yes' : 'No') : undefined) +
+      field('Can be edited?', ['PENDING', 'OPEN'].includes(it.status) ? 'Yes, by the poster' : 'No, locked',
+            pit ? (['PENDING', 'OPEN'].includes(pit.status) ? 'Yes, by the poster' : 'No, locked') : undefined) +
+      '</dl>';
+  }
+
+  // users
+  document.getElementById('users').innerHTML = '<table><tr><th>Name</th><th>Role</th><th>Account</th></tr>' +
+    Object.entries(state.users).map(([id, u]) => {
+      const ch = prevState.users[id].suspended !== u.suspended;
+      return `<tr><td>${esc(u.name)}</td><td>${u.role}</td><td><span class="${ch ? 'changed' : ''}">${u.suspended ? '<b style="color:var(--bad)">Suspended</b>' : 'Active'}</span></td></tr>`;
+    }).join('') + '</table>';
+
+  // reports
+  const repEl = document.getElementById('reports');
+  repEl.innerHTML = state.reports.length === 0 ? '<p class="small">No reports.</p>' :
+    '<table><tr><th>#</th><th>Reported</th><th>By</th><th>Outcome</th><th></th></tr>' +
+    state.reports.map(r => {
+      const pr = prevState.reports.find(x => x.id === r.id);
+      const ch = !pr || pr.outcome !== r.outcome;
+      const btns = r.outcome === 'Waiting for Admin'
+        ? `<button data-rep="${r.id}" data-dec="suspend">Suspend</button> <button data-rep="${r.id}" data-dec="dismiss">Dismiss</button>` : '';
+      return `<tr><td>${r.id}</td><td>${esc(uname(state, r.target))}</td><td>${esc(uname(state, r.reporter))}</td><td><span class="${ch ? 'changed' : ''}">${r.outcome}</span></td><td>${btns}</td></tr>`;
+    }).join('') + '</table><p class="small">Suspend/Dismiss buttons act as whoever is selected under Free play.</p>';
+  repEl.querySelectorAll('button[data-rep]').forEach(b => b.onclick = () => {
+    run(actor, { type: 'resolve', id: Number(b.dataset.rep), decision: b.dataset.dec });
+    render();
+  });
+
+  // log
+  document.getElementById('log').innerHTML = state.log.map(l => `<li class="${l.ok ? '' : 'bad'}">${esc(l.text)}</li>`).join('');
+
+  // actors
+  document.getElementById('actors').innerHTML = ACTORS.map(a =>
+    `<button data-actor="${a.id}" class="${a.id === actor ? 'on' : ''}">${a.label}</button>`).join('');
+  document.querySelectorAll('[data-actor]').forEach(b => b.onclick = () => { actor = b.dataset.actor; render(); });
+
+  // report target
+  const sel = document.getElementById('reportTarget');
+  const cur = sel.value;
+  sel.innerHTML = Object.entries(state.users).map(([id, u]) => `<option value="${id}">${esc(u.name)}</option>`).join('');
+  if (cur) sel.value = cur;
+
+  renderScenario();
+}
+
+function renderActions() {
+  const el = document.getElementById('actions');
+  el.innerHTML = ACTIONS.map(a => `<button data-act="${a.type}">${a.label}</button>`).join('');
+  el.querySelectorAll('[data-act]').forEach(b => b.onclick = () => { run(actor, { type: b.dataset.act }); render(); });
+}
+
+function renderTabs() {
+  document.getElementById('tabs').innerHTML = SCENARIOS.map((sc, i) =>
+    `<button data-tab="${i}" class="${i === tab ? 'on' : ''}">${sc.title}</button>`).join('');
+  document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => startScenario(Number(b.dataset.tab)));
+}
+
+function startScenario(i) {
+  tab = i; stepIdx = 0; stepResults = [];
+  state = prevState = Lifecycle.initialState();
+  lastResult = null;
+  renderTabs();
+  render();
+}
+
+function renderScenario() {
+  const el = document.getElementById('scenario');
+  if (tab === null) { el.innerHTML = '<p class="small">Pick a scenario above. Starting one resets everything.</p>'; return; }
+  const sc = SCENARIOS[tab];
+  el.innerHTML = `<p>${esc(sc.text)}</p><ol class="steps">` + sc.steps.map((st, i) => {
+    const r = stepResults[i];
+    const msg = r ? `<div class="msg ${r.ok ? 'ok' : 'bad'}">${r.ok ? '✓ Allowed' : '✗ Blocked: ' + esc(r.message)}${r.warning ? `<span class="warn">⚠ ${esc(r.warning)}</span>` : ''}</div>` : '';
+    return `<li><span class="num">${i + 1}.</span><button data-step="${i}" class="${i === stepIdx ? 'primary' : ''}" ${i === stepIdx ? '' : 'disabled'}>${esc(st.label)}</button>${msg}</li>`;
+  }).join('') + '</ol>' +
+  (stepIdx >= sc.steps.length ? `<p class="small">Done. <button id="again">Run again</button></p>` : '');
+  el.querySelectorAll('[data-step]').forEach(b => b.onclick = () => {
+    const st = sc.steps[stepIdx];
+    actor = st.actor;
+    stepResults[stepIdx] = run(st.actor, st.action);
+    stepIdx++;
+    render();
+  });
+  const again = document.getElementById('again');
+  if (again) again.onclick = () => startScenario(tab);
+}
+
+document.getElementById('reportBtn').onclick = () => {
+  run(actor, { type: 'report', target: document.getElementById('reportTarget').value });
+  render();
+};
+document.getElementById('resetBtn').onclick = () => {
+  state = prevState = Lifecycle.initialState();
+  lastResult = null; tab = null; stepIdx = 0; stepResults = [];
+  renderTabs(); render();
+};
+
+renderActions();
+renderTabs();
+render();
+</script>
+</body>
+</html>
