@@ -31,6 +31,14 @@ class User(AbstractUser):
     def is_suspended(self):
         return self.suspended_until is not None and self.suspended_until > timezone.now()
 
+    @property
+    def is_faculty_or_above(self):
+        return self.role in (self.Role.FACULTY, self.Role.ADMIN)
+
+    @property
+    def is_admin_role(self):
+        return self.role == self.Role.ADMIN
+
 
 def generate_invite_code():
     return secrets.token_urlsafe(9)

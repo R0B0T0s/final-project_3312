@@ -28,6 +28,24 @@ Each entry has this shape:
     - **Deviations:** recommendations overridden, follow-up questions asked
     - **Sideways:** failures, wrong turns, and how they were caught
 
+## 2026-12-10 — Implemented Phase 5: approve to publish (review queue, public listing, detail page)
+
+### Prompts
+1. `/implement @prd/lost-and-found.md @plans/lost-and-found.md Implement phase 5`
+2. Go ahead *(approved the three TDD behaviors: `Item.approve` rules, the approve endpoint's HTMX/plain-POST/403 responses, Pending posts never public)*
+3. Pass it *(approved the `Item.approve` RED test)*
+4. Move on
+5. Pass it *(approved the approve-endpoint RED test)*
+6. Move on
+7. Pass it *(approved the public-visibility RED test, including the owner seeing their own Pending detail page)*
+8. Yes, finish the rest of the phase
+9. Manual verification has passed
+
+### Summary
+- **Outcome:** `Item.approve(reviewer)` turns Pending into Open and raises `TransitionNotAllowed` (a `PermissionDenied`, so views return 403) for Students, self-approval and non-Pending posts, through a shared `_check_reviewer` that Phase 6's reject can reuse. `User` gained `is_faculty_or_above` and `is_admin_role`, and `accounts/decorators.py` adds `faculty_required`. `ItemQuerySet` adds `public()` (everything but Pending), `visible_to(user)` (public plus own Pending) and `awaiting_review_by(reviewer)` (others' Pending, oldest first). The review queue at `/items/review/` shows full cards with an Approve form that posts through HTMX (the card is removed and the sidebar count updates out of band) and also works as a plain POST. The sidebar has a Faculty/Admin-only Moderation section with a pending count from a context processor. The placeholder home page became the public variant D photo-card grid, a detail page was added, and My posts titles link to it. 70 tests pass; three behaviors were built test-first, and ordinary tests cover queue access, ordering and card content, the out-of-band count, the sidebar, the card markup, the detail page and the My posts links.
+- **Deviations:** None from the recommended answers. Two additions beyond the plan's wording, both flagged at their RED step and approved: the model method itself refuses Students (not only the view), and the owner can open their own Pending post's detail page while everyone else gets a 404. The listing doesn't filter Returned yet; the Active default is left to Phase 8. The project has no `django-htmx`, so HTMX requests are detected from the `HX-Request` header.
+- **Sideways:** The first draft of the approve view used `request.htmx`, which only `django-htmx` provides; this was caught before running and replaced with a small `is_htmx` helper. The behavior-2 test first used a `lambda` with a lint suppression, which was replaced by a plain helper function before the test was shown. Known rough edge, left as is: if two reviewers approve the same card, the second click returns a 403 that htmx doesn't swap, so the card stays until the page is reloaded.
+
 ## 2026-12-10 — Implemented Phase 4: date and photo validation, photo cleanup
 
 ### Prompts

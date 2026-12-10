@@ -6,8 +6,8 @@ from django.urls import include, path
 from items import views as item_views
 
 urlpatterns = [
-    # Placeholder browse page; becomes the public listing in Phase 5.
-    path("", item_views.home, name="home"),
+    # The public listing is the home page.
+    path("", item_views.item_list, name="home"),
     path("admin/", admin.site.urls),
     path("accounts/", include("django.contrib.auth.urls")),
     path("accounts/", include("accounts.urls")),

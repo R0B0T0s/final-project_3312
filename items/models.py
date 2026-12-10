@@ -1,7 +1,12 @@
 from django.conf import settings
+from django.core.exceptions import PermissionDenied
 from django.db import models
 
 from .validators import validate_item_date, validate_item_photo
+
+
+class TransitionNotAllowed(PermissionDenied):
+    """A status change that the item's current state or the acting user doesn't allow."""
 
 
 class Tag(models.Model):
@@ -12,6 +17,22 @@ class Tag(models.Model):
 
     def __str__(self):
         return self.name
+
+
+class ItemQuerySet(models.QuerySet):
+    def public(self):
+        """Everything visitors may see: every status except Pending."""
+        return self.exclude(status=Item.Status.PENDING)
+
+    def visible_to(self, user):
+        """Public items, plus the user's own Pending posts."""
+        if user.is_authenticated:
+            return self.filter(models.Q(owner=user) | ~models.Q(status=Item.Status.PENDING))
+        return self.public()
+
+    def awaiting_review_by(self, reviewer):
+        """Pending posts this reviewer may act on (never their own), oldest first."""
+        return self.filter(status=Item.Status.PENDING).exclude(owner=reviewer).order_by("created")
 
 
 class Item(models.Model):
@@ -66,6 +87,8 @@ class Item(models.Model):
     created = models.DateTimeField(auto_now_add=True)
     updated = models.DateTimeField(auto_now=True)
 
+    objects = ItemQuerySet.as_manager()
+
     class Meta:
         ordering = ["-created"]
 
@@ -80,3 +103,17 @@ class Item(models.Model):
         # A replaced or cleared photo leaves its old file behind; remove it.
         if old_photo_name and old_photo_name != self.photo.name:
             self.photo.storage.delete(old_photo_name)
+
+    def approve(self, reviewer):
+        """Faculty or Admin (not the owner) publish a Pending post: Pending -> Open."""
+        self._check_reviewer(reviewer)
+        self.status = self.Status.OPEN
+        self.save(update_fields=["status", "updated"])
+
+    def _check_reviewer(self, reviewer):
+        if not reviewer.is_faculty_or_above:
+            raise TransitionNotAllowed("Only faculty and admins can review posts.")
+        if reviewer.pk == self.owner_id:
+            raise TransitionNotAllowed("You can't review your own post.")
+        if self.status != self.Status.PENDING:
+            raise TransitionNotAllowed("Only pending posts can be reviewed.")

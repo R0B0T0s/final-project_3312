@@ -16,7 +16,7 @@
           {% for item in items %}
             <tr>
               <td>{% include "items/_type_badge.html" %}</td>
-              <td class="fw-semibold">{{ item.title }}</td>
+              <td class="fw-semibold"><a class="text-body" href="{% url 'items:detail' item.pk %}">{{ item.title }}</a></td>
               <td class="small">{{ item.get_location_display }}{% if item.location_details %}<div class="text-body-secondary">{{ item.location_details }}</div>{% endif %}</td>
               <td class="small text-nowrap">{{ item.date|date:"M j, Y" }}</td>
               <td>{% for tag in item.tags.all %}<span class="badge rounded-pill bg-light text-dark border fw-normal">{{ tag.name }}</span> {% endfor %}</td>

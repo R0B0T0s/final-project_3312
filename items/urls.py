@@ -7,4 +7,7 @@ app_name = "items"
 urlpatterns = [
     path("items/new/", views.item_create, name="create"),
     path("items/mine/", views.my_posts, name="my_posts"),
+    path("items/<int:pk>/", views.item_detail, name="detail"),
+    path("items/review/", views.review_queue, name="review_queue"),
+    path("items/<int:pk>/approve/", views.item_approve, name="approve"),
 ]

@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}{{ item.title }} · Campus Lost &amp; Found{% endblock %}
+{% block content %}
+<a class="small d-inline-block mb-3" href="{% url 'home' %}">← Back to browse</a>
+{% if item.status == 'PENDING' %}
+  <div class="alert alert-info">This post is waiting for faculty review. Only you can see it until it's approved.</div>
+{% endif %}
+<div class="card shadow-sm border-0" style="max-width:900px">
+  <div class="row g-0">
+    <div class="col-md-5">
+      {% include "items/_photo.html" with class="img-fluid rounded-start w-100" height="100%" %}
+    </div>
+    <div class="col-md-7">
+      <div class="card-body">
+        <div class="d-flex gap-2 mb-2">{% include "items/_type_badge.html" %} {% include "items/_status_badge.html" %}</div>
+        <h3 class="card-title">{{ item.title }}</h3>
+        <dl class="row small mb-3">
+          <dt class="col-sm-3">Location</dt>
+          <dd class="col-sm-9">{{ item.get_location_display }}{% if item.location_details %} · {{ item.location_details }}{% endif %}</dd>
+          <dt class="col-sm-3">Date {{ item.get_type_display|lower }}</dt>
+          <dd class="col-sm-9">{{ item.date|date:"M j, Y" }}</dd>
+          <dt class="col-sm-3">Tags</dt>
+          <dd class="col-sm-9">{% include "items/_tags.html" %}</dd>
+          <dt class="col-sm-3">Posted</dt>
+          <dd class="col-sm-9">{{ item.created|date:"M j, Y" }}</dd>
+        </dl>
+        <p class="card-text" style="white-space:pre-line">{{ item.description }}</p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

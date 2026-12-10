@@ -1,0 +1,5 @@
+{% if item.photo %}
+  <img src="{{ item.photo.url }}" alt="Photo of {{ item.title }}" class="{{ class|default:'card-img-top' }} item-photo" style="height:{{ height|default:'150px' }}">
+{% else %}
+  <div class="{{ class|default:'card-img-top' }} item-photo item-photo-none" style="height:{{ height|default:'150px' }}">No photo</div>
+{% endif %}
