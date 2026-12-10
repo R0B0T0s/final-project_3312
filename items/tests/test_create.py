@@ -1,22 +1,8 @@
 import pytest
 from django.urls import reverse
-from django.utils import timezone
 
 from items.models import Item, Tag
-
-
-def post_data(**overrides):
-    data = {
-        "type": Item.Type.FOUND,
-        "title": "Blue umbrella",
-        "description": "Compact blue umbrella with a wooden handle.",
-        "location": Item.Location.LIBRARY,
-        "location_details": "By the front desk",
-        "date": timezone.localdate().isoformat(),
-        "tags": [Tag.objects.get(name="Other").pk],
-    }
-    data.update(overrides)
-    return data
+from tests.helpers import item_post_data as post_data
 
 
 @pytest.mark.django_db

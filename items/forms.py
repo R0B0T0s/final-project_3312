@@ -1,6 +1,10 @@
+from datetime import timedelta
+
 from django import forms
+from django.utils import timezone
 
 from .models import Item
+from .validators import MAX_DAYS_AGO
 
 
 class ItemForm(forms.ModelForm):
@@ -32,3 +36,8 @@ class ItemForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         # Drop the blank "---------" choice, which renders as an empty third radio button.
         self.fields["type"].choices = Item.Type.choices
+        # Let the browser's date picker offer only allowed dates; the model validator enforces it.
+        today = timezone.localdate()
+        self.fields["date"].widget.attrs.update(
+            min=(today - timedelta(days=MAX_DAYS_AGO)).isoformat(), max=today.isoformat()
+        )

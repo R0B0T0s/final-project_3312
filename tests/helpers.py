@@ -1,9 +1,12 @@
 """Shared helpers for building test (and demo) data with sensible defaults."""
 
 from datetime import timedelta
+from io import BytesIO
 from itertools import count
 
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.utils import timezone
+from PIL import Image
 
 from accounts.models import User
 
@@ -56,3 +59,30 @@ def make_item(owner, *, status=None, tags=("Other",), **fields):
     item = Item.objects.create(owner=owner, **values)
     item.tags.set(Tag.objects.filter(name__in=tags))
     return item
+
+
+def image_upload(fmt="PNG", *, size=None, name=None):
+    """A real image file in ``fmt``, padded with trailing bytes to ``size`` if given."""
+    buffer = BytesIO()
+    Image.new("RGB", (10, 10), "blue").save(buffer, format=fmt)
+    content = buffer.getvalue()
+    if size is not None:
+        content += b"\0" * (size - len(content))
+    return SimpleUploadedFile(name or f"photo.{fmt.lower()}", content)
+
+
+def item_post_data(**overrides):
+    """Valid POST data for the item form; override any field."""
+    from items.models import Item, Tag
+
+    data = {
+        "type": Item.Type.FOUND,
+        "title": "Blue umbrella",
+        "description": "Compact blue umbrella with a wooden handle.",
+        "location": Item.Location.LIBRARY,
+        "location_details": "By the front desk",
+        "date": timezone.localdate().isoformat(),
+        "tags": [Tag.objects.get(name="Other").pk],
+    }
+    data.update(overrides)
+    return data

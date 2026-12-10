@@ -28,6 +28,23 @@ Each entry has this shape:
     - **Deviations:** recommendations overridden, follow-up questions asked
     - **Sideways:** failures, wrong turns, and how they were caught
 
+## 2026-12-10 — Implemented Phase 4: date and photo validation, photo cleanup
+
+### Prompts
+1. `/implement @prd/lost-and-found.md @plans/lost-and-found.md Implement phase 4`
+2. Yes, go ahead with those three *(approved the three TDD behaviors: date boundaries, photo type and size limits, replacing a photo deletes the old file)*
+3. Yes, make it pass *(approved the date-boundary RED test)*
+4. Move on
+5. Pass it *(approved the photo type/size RED tests)*
+6. Move on
+7. Pass it *(approved the photo-replacement RED test)*
+8. manual verification passed
+
+### Summary
+- **Outcome:** Added `items/validators.py` with `validate_item_date` (no future dates, at most 365 days ago, using the server's local date) and `validate_item_photo` (JPEG, PNG, GIF or WebP by actual Pillow format, at most 5 MB, checked only on new uploads). Both are attached to the `Item` model fields (migrations `0004` and `0005`, which change no tables), so the Django admin site enforces them too. `Item.save()` deletes the old photo file when the photo is replaced or cleared, and leaves it alone when it is unchanged. The date input now carries `min`/`max` so the picker only offers allowed days. Tests use a new `media_root` fixture backed by a temporary folder, and `tests/helpers.py` gained `image_upload` and `item_post_data`, which replaced duplicated form data in `test_create.py`. 58 tests pass; three behaviors were built test-first, and guard tests cover unchanged and cleared photos, the year/month path, the error message on the create page, and the date picker bounds.
+- **Deviations:** None from the recommended answers. Beyond the strict TDD cycles, the photo validator was hardened to turn a Pillow failure into a validation error when run outside a form, and the date picker `min`/`max` attributes were added for story 27. Deleting a whole item still leaves its photo file; that is planned for Phases 6 and 7.
+- **Sideways:** The first draft of the photo-cleanup test imported `image_upload` from another test module, so it was moved into `tests/helpers.py`. A follow-up guard test imported a name that didn't exist and reached into `test_create.py`. It failed, was caught on the first run, and was fixed by sharing `item_post_data` from the helpers. Photo replacement was checked manually through the Django admin site, because the in-app edit form arrives in Phase 7.
+
 ## 2026-12-10 — Implemented Phase 3: create a post and see it Pending in My posts
 
 ### Prompts

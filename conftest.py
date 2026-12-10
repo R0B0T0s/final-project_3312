@@ -52,3 +52,10 @@ def admin_client(client, admin_user):
 @pytest.fixture
 def suspended_client(client, suspended_student):
     return _logged_in(client, suspended_student)
+
+
+@pytest.fixture
+def media_root(settings, tmp_path):
+    """Store uploaded files in a temporary folder for the test."""
+    settings.MEDIA_ROOT = tmp_path / "media"
+    return settings.MEDIA_ROOT
