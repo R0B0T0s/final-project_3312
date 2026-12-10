@@ -8,7 +8,7 @@ from django.views.decorators.http import require_POST
 
 from accounts.decorators import faculty_required
 
-from .forms import ItemForm
+from .forms import ClaimForm, ItemForm
 from .listing import ListingFilterForm, filter_items
 from .models import Item
 
@@ -53,13 +53,22 @@ def item_list(request):
 
 
 def item_detail(request, pk):
-    item = get_object_or_404(Item.objects.visible_to(request.user), pk=pk)
-    context = {
+    item = get_object_or_404(
+        Item.objects.visible_to(request.user).select_related("owner", "claimed_by"), pk=pk
+    )
+    return render(request, "items/item_detail.html", detail_context(request, item))
+
+
+def detail_context(request, item, claim_form=None):
+    can_claim = item.can_claim(request.user)
+    return {
         "item": item,
+        "contact_role": item.contact_role(request.user),
         "can_edit": item.can_edit(request.user),
         "can_delete": item.can_delete(request.user),
+        "can_claim": can_claim,
+        "claim_form": claim_form or (ClaimForm() if can_claim else None),
     }
-    return render(request, "items/item_detail.html", context)
 
 
 @login_required
@@ -111,6 +120,15 @@ def my_posts(request):
     return render(request, "items/my_posts.html", {"items": items})
 
 
+@login_required
+def my_claims(request):
+    """Items the user has claimed (or said they found), including ones already Returned."""
+    items = (
+        request.user.claims.order_by("-claimed_at").select_related("owner").prefetch_related("tags")
+    )
+    return render(request, "items/my_claims.html", {"items": items})
+
+
 @faculty_required
 def review_queue(request):
     items = (
@@ -155,3 +173,21 @@ def item_reject(request, pk):
         return render(request, "items/_pending_count.html", {"oob": True})
     messages.success(request, f"“{item.title}” was rejected and the poster was told why.")
     return redirect("items:review_queue")
+
+
+@require_POST
+@login_required
+def item_claim(request, pk):
+    item = get_object_or_404(Item, pk=pk)
+    if not item.can_claim(request.user):
+        raise PermissionDenied
+    form = ClaimForm(request.POST)
+    if not form.is_valid():
+        # Show the item again with the note's error next to the claim box.
+        return render(request, "items/item_detail.html", detail_context(request, item, form))
+    item.claim(request.user, form.cleaned_data["note"])
+    verb = "said you found" if item.type == Item.Type.LOST else "claimed"
+    messages.success(
+        request, f"You {verb} “{item.title}”. Contact the poster to arrange the hand-off."
+    )
+    return redirect("items:detail", pk=item.pk)

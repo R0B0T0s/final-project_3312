@@ -25,10 +25,9 @@
     <ul class="nav nav-pills flex-column gap-1 small">
       <li><a class="nav-link {% if section == 'home' %}active{% else %}text-white-50{% endif %}" href="{% url 'home' %}">Browse items</a></li>
       {% if user.is_authenticated %}
-        {# Placeholder targets until their phases are built #}
         <li><a class="nav-link {% if section == 'create' %}active{% else %}text-white-50{% endif %}" href="{% url 'items:create' %}">Report an item</a></li>
         <li><a class="nav-link {% if section == 'my_posts' %}active{% else %}text-white-50{% endif %}" href="{% url 'items:my_posts' %}">My posts</a></li>
-        <li><a class="nav-link text-white-50" href="#">My claims</a></li>
+        <li><a class="nav-link {% if section == 'my_claims' %}active{% else %}text-white-50{% endif %}" href="{% url 'items:my_claims' %}">My claims</a></li>
         <li><a class="nav-link d-flex justify-content-between align-items-center {% if section == 'notices' %}active{% else %}text-white-50{% endif %}" href="{% url 'accounts:notices' %}">Notices{% if unread_notice_count %} <span id="unread-notice-count" class="badge rounded-pill text-bg-danger ms-1">{{ unread_notice_count }}</span>{% endif %}</a></li>
       {% endif %}
     </ul>

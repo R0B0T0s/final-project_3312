@@ -28,6 +28,24 @@ Each entry has this shape:
     - **Deviations:** recommendations overridden, follow-up questions asked
     - **Sideways:** failures, wrong turns, and how they were caught
 
+## 2026-12-10 — Implemented Phase 10: claiming and contact details
+
+### Prompts
+1. `/implement @prd/lost-and-found.md @plans/lost-and-found.md Implement phase 10`
+2. GO ahead *(approved the three TDD behaviors: the `Item.claim` model method, contact details visible only to poster and claimant, the claim view's note validation and login redirect)*
+3. go ahead *(approved the `claim` RED tests: success path, only Open items, owner and blank note refused)*
+4. Move on
+5. go ahead *(approved the contact-visibility RED test for Claimed and Returned items)*
+6. move on
+7. go ahead *(approved the claim-endpoint RED tests, including re-rendering the detail page on an invalid note)*
+8. Go ahead *(build the rest of the phase normally)*
+9. Manual verification has passed
+
+### Summary
+- **Outcome:** Added `Item.can_claim`, `Item.claim` (Open only, not the owner, note required, notifies the owner) and `Item.contact_role` (returns "owner" or "claimant" only for the two people in a Claimed or Returned hand-off). Added `ClaimForm` (required note, 500-character limit taken from the model), a POST-only `items:claim` view, and a shared `detail_context` helper, so an invalid note re-renders the detail page with the error. The detail page shows the claim box ("Claim" on Found posts, "I found this" on Lost posts), a "Log in to claim" link for visitors who aren't logged in, the claimant's name, email and note to the poster, and the poster's email to the claimant. My posts shows a "Claimed, action needed" badge. A new My claims page is linked from the sidebar. Suspended users can claim. 122 tests pass, ruff is clean, and no migrations were needed.
+- **Deviations:** None. Every TDD behavior and RED test was approved as proposed.
+- **Sideways:** The first draft of the detail template had a stray `{% with %}…{% endwith %}` line and Claimed-item text pointing users to the "report the account" feature, which isn't built until Phase 12. Both were removed before the tests ran. One test first used a `make_item.__globals__` hack to get `make_user` and was fixed to import it directly. Behavior 1 was covered by three test functions (success, non-Open statuses, owner and blank note) instead of one, which was noted when it was presented for approval.
+
 ## 2026-12-10 — Implemented Phase 9: listing sort and pagination
 
 ### Prompts

@@ -41,3 +41,11 @@ class ItemForm(forms.ModelForm):
         self.fields["date"].widget.attrs.update(
             min=(today - timedelta(days=MAX_DAYS_AGO)).isoformat(), max=today.isoformat()
         )
+
+
+class ClaimForm(forms.Form):
+    note = forms.CharField(
+        max_length=Item._meta.get_field("claim_note").max_length,
+        widget=forms.Textarea(attrs={"rows": 3}),
+        help_text="Up to 500 characters. Only the poster will see this.",
+    )

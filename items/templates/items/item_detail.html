@@ -25,6 +25,38 @@
           <dd class="col-sm-9">{{ item.created|date:"M j, Y" }}</dd>
         </dl>
         <p class="card-text" style="white-space:pre-line">{{ item.description }}</p>
+        {% if contact_role == 'owner' %}
+          <div class="alert alert-warning small mb-0" data-contact="claimant">
+            <div class="fw-semibold mb-1">{% if item.type == 'LOST' %}Found by{% else %}Claimed by{% endif %} {{ item.claimed_by.username }}</div>
+            Email: <a href="mailto:{{ item.claimed_by.email }}">{{ item.claimed_by.email }}</a><br>
+            Claimed {{ item.claimed_at|date:"M j, Y, g:i a" }}
+            <div class="mt-2"><span class="fw-semibold">Their note:</span>
+              <div style="white-space:pre-line">{{ item.claim_note }}</div></div>
+          </div>
+        {% elif contact_role == 'claimant' %}
+          <div class="alert alert-warning small mb-0" data-contact="owner">
+            <div class="fw-semibold mb-1">You {% if item.type == 'LOST' %}said you found this{% else %}claimed this{% endif %} on {{ item.claimed_at|date:"M j, Y" }}</div>
+            Contact the poster, {{ item.owner.username }}, to arrange the hand-off:
+            <a href="mailto:{{ item.owner.email }}">{{ item.owner.email }}</a>
+          </div>
+        {% elif item.status == 'CLAIMED' %}
+          <p class="small text-body-secondary mb-0">Someone has already {% if item.type == 'LOST' %}said they found this{% else %}claimed this item{% endif %}.</p>
+        {% endif %}
+        {% if can_claim %}
+          <form method="post" action="{% url 'items:claim' item.pk %}" class="border rounded p-3 mt-3 bg-body-tertiary" id="claim-form">
+            {% csrf_token %}
+            {% with field=claim_form.note %}
+              <label class="form-label fw-semibold" for="{{ field.id_for_label }}">{% if item.type == 'LOST' %}Where and how did you find it?{% else %}Why is this yours?{% endif %}</label>
+              <textarea name="{{ field.html_name }}" id="{{ field.id_for_label }}" rows="3" maxlength="{{ field.field.max_length }}" required
+                        class="form-control{% if field.errors %} is-invalid{% endif %}">{{ field.value|default_if_none:'' }}</textarea>
+              {% for error in field.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+              <div class="form-text">{{ field.help_text }}</div>
+            {% endwith %}
+            <button type="submit" class="btn btn-primary btn-sm mt-2">{% if item.type == 'LOST' %}I found this{% else %}Claim{% endif %}</button>
+          </form>
+        {% elif item.status == 'OPEN' and not user.is_authenticated %}
+          <p class="small mt-3 mb-0"><a href="{% url 'login' %}?next={{ request.path|urlencode }}">Log in</a> to {% if item.type == 'LOST' %}say you found this{% else %}claim this item{% endif %}.</p>
+        {% endif %}
         {% if can_edit or can_delete %}
           <div class="d-flex gap-2 mt-3">
             {% if can_edit %}<a class="btn btn-outline-primary btn-sm" href="{% url 'items:edit' item.pk %}">Edit</a>{% endif %}

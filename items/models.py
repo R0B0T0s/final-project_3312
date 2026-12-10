@@ -1,6 +1,7 @@
 from django.conf import settings
 from django.core.exceptions import PermissionDenied
 from django.db import models
+from django.utils import timezone
 
 from accounts.models import notify
 
@@ -141,6 +142,51 @@ class Item(models.Model):
         owner, title = self.owner, self.title
         self.delete()
         notify(owner, f"Your post “{title}” was rejected and removed. Reason: {reason}")
+
+    def can_claim(self, user):
+        """Any logged-in user except the owner (suspended users included) may claim an Open item."""
+        return (
+            user.is_authenticated and user.pk != self.owner_id and self.status == self.Status.OPEN
+        )
+
+    def contact_role(self, user):
+        """Return "owner" or "claimant" if ``user`` is one of the two people in the hand-off.
+
+        Only they see each other's email (and the owner sees the claim note); anyone else
+        gets ``None``.
+        """
+        if not user.is_authenticated or self.claimed_by_id is None:
+            return None
+        if self.status not in (self.Status.CLAIMED, self.Status.RETURNED):
+            return None
+        if user.pk == self.owner_id:
+            return "owner"
+        if user.pk == self.claimed_by_id:
+            return "claimant"
+        return None
+
+    def claim(self, user, note):
+        """Assert ownership of an Open item (or, on a Lost post, say you found it): -> Claimed.
+
+        The owner gets a notice so they can follow up with the claimant.
+        """
+        note = (note or "").strip()
+        if not self.can_claim(user):
+            if user.pk == self.owner_id:
+                raise TransitionNotAllowed("You can't claim your own post.")
+            raise TransitionNotAllowed("Only open items can be claimed.")
+        if not note:
+            raise ValueError("A note is required to claim an item.")
+        self.status = self.Status.CLAIMED
+        self.claimed_by = user
+        self.claimed_at = timezone.now()
+        self.claim_note = note
+        self.save(update_fields=["status", "claimed_by", "claimed_at", "claim_note", "updated"])
+        notify(
+            self.owner,
+            f"{user.username} claimed your post “{self.title}”. "
+            "Check the claim note and contact them to arrange the hand-off.",
+        )
 
     def delete(self, *args, **kwargs):
         photo_name, storage = self.photo.name, self.photo.storage

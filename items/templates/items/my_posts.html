@@ -20,7 +20,7 @@
               <td class="small">{{ item.get_location_display }}{% if item.location_details %}<div class="text-body-secondary">{{ item.location_details }}</div>{% endif %}</td>
               <td class="small text-nowrap">{{ item.date|date:"M j, Y" }}</td>
               <td>{% for tag in item.tags.all %}<span class="badge rounded-pill bg-light text-dark border fw-normal">{{ tag.name }}</span> {% endfor %}</td>
-              <td>{% include "items/_status_badge.html" %}</td>
+              <td>{% if item.status == 'CLAIMED' %}<span class="badge text-bg-warning" data-status="CLAIMED">Claimed, action needed</span>{% else %}{% include "items/_status_badge.html" %}{% endif %}</td>
               <td class="text-end text-nowrap">
                 {% if item.status == 'PENDING' or item.status == 'OPEN' %}<a class="btn btn-outline-primary btn-sm" href="{% url 'items:edit' item.pk %}">Edit</a>{% endif %}
                 {% include "items/_delete_form.html" %}
@@ -31,7 +31,7 @@
       </table>
     </div>
   </div>
-  <p class="small text-body-secondary mt-2">Posts marked <em>Pending review</em> become public once a faculty member approves them. Editing a public post sends it back for review.</p>
+  <p class="small text-body-secondary mt-2">Posts marked <em>Pending review</em> become public once a faculty member approves them. Editing a public post sends it back for review. <em>Claimed, action needed</em> means someone claimed your item: open it to see their email and note.</p>
 {% else %}
   <div class="card card-body shadow-sm border-0 text-body-secondary">
     You haven't posted anything yet. <a href="{% url 'items:create' %}">Report a lost or found item</a>.
