@@ -67,6 +67,8 @@ def detail_context(request, item, claim_form=None):
         "can_edit": item.can_edit(request.user),
         "can_delete": item.can_delete(request.user),
         "can_claim": can_claim,
+        "can_release_claim": item.can_release_claim(request.user),
+        "can_mark_returned": item.can_mark_returned(request.user),
         "claim_form": claim_form or (ClaimForm() if can_claim else None),
     }
 
@@ -190,4 +192,31 @@ def item_claim(request, pk):
     messages.success(
         request, f"You {verb} “{item.title}”. Contact the poster to arrange the hand-off."
     )
+    return redirect("items:detail", pk=item.pk)
+
+
+@require_POST
+@login_required
+def item_release_claim(request, pk):
+    """The claimant cancels their claim, or the owner or an Admin releases it: back to Open."""
+    item = get_object_or_404(Item, pk=pk)
+    if not item.can_release_claim(request.user):
+        raise PermissionDenied
+    cancelled = item.claimed_by_id == request.user.pk
+    item.release_claim(request.user)
+    if cancelled:
+        messages.success(request, f"You cancelled your claim on “{item.title}”.")
+        return redirect("items:my_claims")
+    messages.success(request, f"The claim on “{item.title}” was released. It is open again.")
+    return redirect("items:detail", pk=item.pk)
+
+
+@require_POST
+@login_required
+def item_mark_returned(request, pk):
+    item = get_object_or_404(Item, pk=pk)
+    if not item.can_mark_returned(request.user):
+        raise PermissionDenied
+    item.mark_returned(request.user)
+    messages.success(request, f"“{item.title}” is marked as returned.")
     return redirect("items:detail", pk=item.pk)

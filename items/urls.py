@@ -15,4 +15,6 @@ urlpatterns = [
     path("items/<int:pk>/approve/", views.item_approve, name="approve"),
     path("items/<int:pk>/reject/", views.item_reject, name="reject"),
     path("items/<int:pk>/claim/", views.item_claim, name="claim"),
+    path("items/<int:pk>/release/", views.item_release_claim, name="release_claim"),
+    path("items/<int:pk>/returned/", views.item_mark_returned, name="mark_returned"),
 ]

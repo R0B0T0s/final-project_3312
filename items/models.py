@@ -188,6 +188,57 @@ class Item(models.Model):
             "Check the claim note and contact them to arrange the hand-off.",
         )
 
+    def release_claim(self, user):
+        """Undo a claim (claimant cancels, owner or Admin releases): Claimed -> Open."""
+        if self.status != self.Status.CLAIMED:
+            raise TransitionNotAllowed("Only claimed items can be released.")
+        if not self.can_release_claim(user):
+            raise TransitionNotAllowed("Only the claimant, the poster or an admin can do that.")
+        claimant = self.claimed_by
+        self.status = self.Status.OPEN
+        self.claimed_by = None
+        self.claimed_at = None
+        self.claim_note = ""
+        self.save(update_fields=["status", "claimed_by", "claimed_at", "claim_note", "updated"])
+        # Tell the other party: a cancel goes to the poster, a release goes to the claimant.
+        if user.pk == claimant.pk:
+            notify(
+                self.owner,
+                f"{claimant.username} cancelled their claim on your post “{self.title}”. "
+                "It is open again.",
+            )
+        else:
+            notify(
+                claimant,
+                f"Your claim on “{self.title}” was released by the poster or an admin. "
+                "You are no longer the claimant.",
+            )
+
+    def can_release_claim(self, user):
+        """The claimant (cancel), the owner or an Admin (release) may undo a claim."""
+        return (
+            user.is_authenticated
+            and self.status == self.Status.CLAIMED
+            and (user.pk in (self.owner_id, self.claimed_by_id) or user.is_admin_role)
+        )
+
+    def mark_returned(self, user):
+        """The owner or an Admin records that a claimed item made it back: Claimed -> Returned."""
+        if self.status != self.Status.CLAIMED:
+            raise TransitionNotAllowed("Only claimed items can be marked returned.")
+        if not self.can_mark_returned(user):
+            raise TransitionNotAllowed("Only the poster or an admin can mark an item returned.")
+        self.status = self.Status.RETURNED
+        self.save(update_fields=["status", "updated"])
+
+    def can_mark_returned(self, user):
+        """The owner or an Admin may mark a Claimed item Returned (suspended owners included)."""
+        return (
+            user.is_authenticated
+            and self.status == self.Status.CLAIMED
+            and (user.pk == self.owner_id or user.is_admin_role)
+        )
+
     def delete(self, *args, **kwargs):
         photo_name, storage = self.photo.name, self.photo.storage
         result = super().delete(*args, **kwargs)

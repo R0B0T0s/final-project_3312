@@ -1,0 +1,6 @@
+{% comment %}Cancel (claimant) or release (owner/Admin) a claim. Pass label="…" and confirm="…".{% endcomment %}
+<form method="post" action="{% url 'items:release_claim' item.pk %}" class="d-inline"
+      onsubmit="return confirm('{{ confirm|escapejs }}')">
+  {% csrf_token %}
+  <button type="submit" class="btn btn-outline-secondary btn-sm">{{ label }}</button>
+</form>

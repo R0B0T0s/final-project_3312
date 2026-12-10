@@ -28,6 +28,24 @@ Each entry has this shape:
     - **Deviations:** recommendations overridden, follow-up questions asked
     - **Sideways:** failures, wrong turns, and how they were caught
 
+## 2026-12-10 — Implemented Phase 11: cancel, release, mark Returned
+
+### Prompts
+1. `/implement @prd/lost-and-found.md @plans/lost-and-found.md Implement phase 11`
+2. I approve *(approved the three TDD behaviors: `release_claim` reopens the item for the claimant, owner or Admin only; the notice goes to the other party; `mark_returned` only for the owner or Admin on Claimed items)*
+3. I approve *(approved the `release_claim` RED test: third party refused, permitted user reopens and clears claim fields, second release refused)*
+4. I approve *(agreed the GREEN implements the behavior)*
+5. I approve *(approved the notice RED test, including that an Admin release notifies only the claimant)*
+6. I approve *(agreed the GREEN implements the behavior)*
+7. I approve *(approved the `mark_returned` RED test)*
+8. Go ahead *(build the rest of the phase normally)*
+9. Manual verification passed
+
+### Summary
+- **Outcome:** Added `Item.release_claim` and `Item.can_release_claim` (Claimed only; claimant, owner or Admin; resets to Open and clears `claimed_by`, `claimed_at` and `claim_note`). A cancel by the claimant notifies the poster, and a release by the poster or an Admin notifies the claimant. Added `Item.mark_returned` and `Item.can_mark_returned` (Claimed only; owner or Admin; keeps the claimant on the record). Added POST-only `items:release_claim` and `items:mark_returned` views (403 for anyone else, login redirect for anonymous users). The detail page shows "Mark returned" and "Release claim" to the owner or Admin, and "Cancel my claim" to the claimant, each with a confirm dialog. My claims has a Cancel button on Claimed rows. Suspended owners and claimants can still finish or undo hand-offs. 142 tests pass, ruff is clean, and no migrations were needed.
+- **Deviations:** None. Every TDD behavior and RED test was approved as proposed. Claude flagged that an Admin release notifies only the claimant, not the poster; the user kept it.
+- **Sideways:** The first notice RED test failed with `Notice.DoesNotExist` instead of an assertion, so an explicit `count() == 1` assertion was added before it was presented. One page test first checked that the item title was absent from My claims after a cancel, but the success flash message contains the title; it was changed to check for the table row instead.
+
 ## 2026-12-10 — Implemented Phase 10: claiming and contact details
 
 ### Prompts

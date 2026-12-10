@@ -7,7 +7,7 @@
     <div class="table-responsive">
       <table class="table table-hover align-middle mb-0">
         <thead class="table-light small">
-          <tr><th>Type</th><th>Title</th><th>Location</th><th>Claimed</th><th>Poster</th><th>Status</th></tr>
+          <tr><th>Type</th><th>Title</th><th>Location</th><th>Claimed</th><th>Poster</th><th>Status</th><th class="text-end">Actions</th></tr>
         </thead>
         <tbody>
           {% for item in items %}
@@ -18,13 +18,16 @@
               <td class="small text-nowrap">{{ item.claimed_at|date:"M j, Y" }}</td>
               <td class="small">{{ item.owner.username }}<div><a href="mailto:{{ item.owner.email }}">{{ item.owner.email }}</a></div></td>
               <td>{% include "items/_status_badge.html" %}</td>
+              <td class="text-end text-nowrap">
+                {% if item.status == 'CLAIMED' %}{% include "items/_release_form.html" with label="Cancel my claim" confirm="Cancel your claim? The item will be open for others to claim again." %}{% endif %}
+              </td>
             </tr>
           {% endfor %}
         </tbody>
       </table>
     </div>
   </div>
-  <p class="small text-body-secondary mt-2">Email the poster to arrange the hand-off. They mark the item <em>Returned</em> once it's done.</p>
+  <p class="small text-body-secondary mt-2">Email the poster to arrange the hand-off. They mark the item <em>Returned</em> once it's done. Claimed by mistake? Cancel your claim to put the item back on the market.</p>
 {% else %}
   <div class="card card-body shadow-sm border-0 text-body-secondary">
     You haven't claimed anything yet. <a href="{% url 'home' %}">Browse items</a> and claim anything that's yours, or say you found something on a Lost post.

@@ -42,6 +42,24 @@
         {% elif item.status == 'CLAIMED' %}
           <p class="small text-body-secondary mb-0">Someone has already {% if item.type == 'LOST' %}said they found this{% else %}claimed this item{% endif %}.</p>
         {% endif %}
+        {% if can_mark_returned or can_release_claim %}
+          <div class="d-flex flex-wrap gap-2 mt-3" id="claim-actions">
+            {% if can_mark_returned %}
+              <form method="post" action="{% url 'items:mark_returned' item.pk %}" class="d-inline"
+                    onsubmit="return confirm('Mark “{{ item.title|escapejs }}” as returned? The claim can’t be released after this.')">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-success btn-sm">Mark returned</button>
+              </form>
+            {% endif %}
+            {% if can_release_claim %}
+              {% if item.claimed_by_id == user.pk %}
+                {% include "items/_release_form.html" with label="Cancel my claim" confirm="Cancel your claim? The item will be open for others to claim again." %}
+              {% else %}
+                {% include "items/_release_form.html" with label="Release claim" confirm="Release this claim? The claimant will be told and the item will be open again." %}
+              {% endif %}
+            {% endif %}
+          </div>
+        {% endif %}
         {% if can_claim %}
           <form method="post" action="{% url 'items:claim' item.pk %}" class="border rounded p-3 mt-3 bg-body-tertiary" id="claim-form">
             {% csrf_token %}
